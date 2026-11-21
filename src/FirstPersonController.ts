@@ -17,8 +17,15 @@ export class FirstPersonController {
 
     private keys = new Set<string>()
     private transform: Transform
-    private normalHeight = 1.5  //višina oli ko stoji
-    private crouchHeight  = 0.9  // ko počepne
+    private normalHeight = 1.5;  //višina oli ko stoji
+    private crouchHeight  = 0.9;  // ko počepne
+
+
+    //meje sobe
+    private minX = -1.67;
+    private maxX = 1.96;
+    private minZ = 0.28;
+    private maxZ = 1.75;
 
 
     constructor(cameraEntity: Entity, canvas: HTMLCanvasElement) {
@@ -68,7 +75,7 @@ export class FirstPersonController {
             vec3.scaleAndAdd(pos, pos, dir, this.moveSpeed * dt);
         }
         
-    // ---- PPOČEP  ---  //
+    // ---- POČEP  ---  //
         let targetHeight = this.normalHeight
         
         if (this.keys.has("ShiftLeft") || this.keys.has("ShiftRight")) {
@@ -93,6 +100,13 @@ export class FirstPersonController {
         }
         //dodamo to višino skoka
         pos[1] += this.verticalOffset
+
+
+    // -- Meje (collisions) .. //
+        if (this.minX >= pos[0]){ pos[0] = this.minX;}
+        if (this.maxX <= pos[0]){ pos[0] = this.maxX;}
+        if (this.minZ >= pos[2]){ pos[2] = this.minZ;}
+        if (this.maxZ <= pos[2]){ pos[2] = this.maxZ;}
 
         
 
