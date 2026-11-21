@@ -176,12 +176,12 @@ function update(timestamp: number) {
         vec3.normalize(directionToSpoon, directionToSpoon);  //v nroamliziran vektor
 
         const lookingAtSpoon = vec3.dot(forward, directionToSpoon); //dot product.. a gledata v enako smer
-        console.log("Distance:", distance);
-        console.log("Looking:", lookingAtSpoon);
+        // console.log("Distance:", distance);
+        // console.log("Looking:", lookingAtSpoon);
 
        if (distance < 0.8 && lookingAtSpoon > 0.8) { //če so dovolj blitu in če gledamo ovolj proti žlici
             spoonPickup = true; //je dvignjena.
-            console.log("Spoon picked up!");
+            //console.log("Spoon picked up!");
             }
         }
         //zdaj moramo žlico pred igralca postavit...
