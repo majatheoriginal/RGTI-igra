@@ -24,6 +24,11 @@ export class Light implements Component {
     private _innerConeAngle: number = 0;                // for spot light
     private _outerConeAngle: number = Math.PI / 4.0;    // for spot light
 
+    //DODANO... 
+    ambient: number = 0.9;                  // ambientna osvetlitev (posredna svetloba)
+    lightBuffer: GPUBuffer | null = null;   // position, color, ambient (3 x vec4f = 48 B)   3 VEKTORJI!!
+    
+
     constructor(type: LightType) {
         this._type = type;
     }

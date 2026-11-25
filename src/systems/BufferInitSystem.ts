@@ -5,7 +5,8 @@ import type { RenderState } from "../RenderState.ts";
 import type { Scene } from "../Scene.ts";
 import { Mesh } from "../components/Mesh.ts";
 import { BasicMaterial, Material } from "../data/Material.ts";
-import { _writeCameraBuffer, _writeMaterialBuffer, _writeMeshBuffers, _writeSkinBuffer, _writeTransformBuffer } from "./BufferUpdateSystem.ts";
+import { _writeCameraBuffer, _writeLightBuffer, _writeMaterialBuffer, _writeMeshBuffers, _writeSkinBuffer, _writeTransformBuffer } from "./BufferUpdateSystem.ts";
+import { Light } from "../components/Light.ts";
 import { Skin } from "../components/Skin.ts";
 
 function _createCameraBuffers(state: RenderState, cameraEntity: Entity) {
@@ -40,9 +41,23 @@ function _createTransformBuffers(state: RenderState, entity: Entity) {
         return;
     }
 
-    let transformMatrixSize = 16 * 4;
+    // modelMatrix (64 B) + normalMatrix (64 B), kot na vajah
+    let transformMatrixSize = 2 * 16 * 4;
     transform.uniformBuffer = state.device.createBuffer({
         size: transformMatrixSize,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
+    });
+}
+
+function _createLightBuffer(state: RenderState, entity: Entity) {
+    const light = entity.getComponent(Light);
+    if (!light) {
+        return;
+    }
+
+    // position (vec4f) + color (vec4f) + ambient (vec4f)  /3 vekotrji!!
+    light.lightBuffer = state.device.createBuffer({
+        size: 3 * 4 * 4,           
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
     });
 }
@@ -102,6 +117,7 @@ export function createBuffers(state: RenderState, scene: Scene) {
         _createTransformBuffers(state, entity);
         _createMeshBuffer(state, entity);
         _createSkinBuffer(state, entity);
+        _createLightBuffer(state, entity);
     }
 
     for (const entity of scene.entities) {
@@ -110,5 +126,6 @@ export function createBuffers(state: RenderState, scene: Scene) {
         _writeCameraBuffer(state, entity);
         _writeTransformBuffer(state, entity);
         _writeSkinBuffer(state, entity);
+        _writeLightBuffer(state, entity);
     }
 }
