@@ -64,9 +64,11 @@ export class RenderState {
         const sceneDepthTextureview = sceneDepthTexture.createView();
         this.sceneDepthTexture = { texture: sceneDepthTexture, view: sceneDepthTextureview };
 
-        this.sampler = this.device.createSampler({
+        this.sampler = this.device.createSampler({      //to so ta pravila o katerih sem pisala v shaderju.. torje pravila kako bere-
             addressModeU: 'repeat',
-            addressModeV: 'repeat'
+            addressModeV: 'repeat',
+            minFilter: "linear",           //to dodamo da ni grainy vse.. nii aliasinga... brez tega je sampler nearest.
+            magFilter: "linear",                 
         });
     }
 

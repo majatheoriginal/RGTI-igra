@@ -51,7 +51,7 @@ const renderState = new RenderState(gpuDevice, canvas);
 const gltfParser = new GLTFParser();
 const gltfContent = await fetch("data/Prison_cell2.gltf").then((r) => r.text());
 gltfParser.setJson(gltfContent, 'data/');
-const scene = await gltfParser.parseScene(0);
+const scene = await gltfParser.parseScene(0);    
 if (!scene) {
     throw Error("Could not get GLTF scene!");
 }
@@ -59,18 +59,20 @@ if (!scene) {
 // Model je ogromen in daleč od izhodišča, zato ga premaknemo v izhodišče in pomanjšamo.
 // Če spremenite ROOM_SCALE, se ovire (spodaj) samodejno prilagodijo.
 const ROOM_SCALE = 0.06;
-const room = scene.getEntityByName("Box001");
+const room = scene.getEntityByName("Box001");                   //"nodes": [ "name": "Box001",.. to je v datoteki od modela napisano
 if (!room) {
     throw Error("Could not find the room entity (Box001)!");
+   
 }
 const roomTransform = room.getComponent(Transform)!;
 roomTransform.location = vec3.fromValues(0, 0, 0);
 roomTransform.scale = vec3.fromValues(ROOM_SCALE, ROOM_SCALE, ROOM_SCALE);
 
-// Mere celice pri ROOM_SCALE = 0.06 (izmerjene iz modela):
-// notranja tla y = 0.2, strop y = 2.87, stene x = -1.9 in x = 2.16,
-// zadnja stena z = 0.02, rešetke z ≈ 2.0
-const s = ROOM_SCALE / 0.06;
+// Mere sten smo izmerili v svetu pri ROOM_SCALE = 0.06.
+// Faktor s jih prilagodi, če velikost celice kasneje spremenimo
+// (pri 0.06 je s = 1, pri 0.12 bi bil s = 2 ...), tako da se ovire
+// vedno ujemajo z izrisanim modelom in jih ni treba ponovno meriti.
+const s = ROOM_SCALE / 0.06;   //TO JE TU ZATO, DA ČE KDAJ ŽELIVA SPREMENITI VELIKOST CELICE SE BOODO COLLIDERJI TUDI PRILAGODILI TEMU... spodadj se trenunto vedno množijo z 1 ker je 0.06 / 0.06=1
 
 
 // ---------------------------------------------------------------------------
@@ -78,9 +80,39 @@ const s = ROOM_SCALE / 0.06;
 // ---------------------------------------------------------------------------
 
 // Siva tekstura velikosti 1 slikovne točke (rdeča, zelena, modra, alfa; od 0 do 1).
-const groundImage = await createTempTexture(vec4.fromValues(0.5, 0.5, 0.5, 1));
-// Ravnina 60 x 60, malo nad tlemi modela
-scene.addEntity(createPlane(60, groundImage, 1, 0.02));
+const groundImage = await createTempTexture(vec4.fromValues(0.5, 0.5, 0.5, 1));     //TO JE SLIKA KI GRE NA TLA
+//TEST ZA SLIKO ZA TLA...
+/**const groundImage = await fetch("data/prison_floor.jpg")
+    .then(response => response.blob())
+    .then(blob => createImageBitmap(blob));
+*/
+// Ravnina 60 x 60, malo nad tlemi modela - iz te SLIKE
+scene.addEntity(createPlane(60, groundImage, 1, 0.02));     //scene je seznam ntitet v igti.... torj dodajmo tla na seznam a jih rnderer najde in izriše
+
+
+// --- ČE KLIKNEŠ P VIDIŠ POLOŽAJ KJE SI---
+document.addEventListener("keydown", (event) => {
+    if (event.code === "KeyP") {
+        const m = playerCamera.getComponent(Transform)!.worldMatrix;
+        console.log("x:", m[12].toFixed(2), "y:", m[13].toFixed(2), "z:", m[14].toFixed(2));
+    }
+});
+
+
+
+// ---------------------------------------------------------------------------
+// Listek na postelji
+// ---------------------------------------------------------------------------
+
+// barva papirja (svetlo rumenkasta
+const noteImage = await createTempTexture(vec4.fromValues(0.95, 0.92, 0.8, 1));
+// kvadraten listek 0.1 x 0.1 (velikost je neodvisna od celice, zato brez s)
+const note = createPlane(0.10, noteImage, 1, 0);
+note.name = "Note";
+const noteTransform = note.getComponent(Transform)!;
+// položaj na postelji, izmerjen pri ROOM_SCALE = 0.06 -> pomnožimo s s;
+noteTransform.location = vec3.fromValues(-1.3 * s, 0.65 * s + 0.01, 0.62 * s);
+scene.addEntity(note);
 
 
 // ---------------------------------------------------------------------------
@@ -97,7 +129,7 @@ for (const e of spoonScene.entities) {
 }
 const spoon = spoonScene.entities.find((e) => e.parent === null)!;
 const spoonTransform = spoon.getComponent(Transform)!;
-spoonTransform.location = vec3.fromValues(1.85 * s, 0.25 * s, 0.55 * s);  // pod umivalnikom
+spoonTransform.location = vec3.fromValues(1.85 * s, 0.25 * s, 0.55 * s);  // pod umivalnikom -- spet uporabimo ta s za položaj.. Primer: ROOM_SCALE = 0.12 ---> s = 2      umivalnik je zdaj na x = 3.7, žlica pa tudi: 1.85 × 2 = 
 spoonTransform.scale = vec3.fromValues(0.1, 0.1, 0.1);   // velikost
 
 
@@ -106,15 +138,16 @@ spoonTransform.scale = vec3.fromValues(0.1, 0.1, 0.1);   // velikost
 // ---------------------------------------------------------------------------
 
 // Škatla podana z najmanjšim in največjim ogliščem (v merah pri ROOM_SCALE = 0.06).
-function cellBox(name: string,
-                 minX: number, minY: number, minZ: number,
-                 maxX: number, maxY: number, maxZ: number) {
-    const center = vec3.fromValues((minX + maxX) / 2 * s, (minY + maxY) / 2 * s, (minZ + maxZ) / 2 * s);
-    const halfSize = vec3.fromValues((maxX - minX) / 2 * s, (maxY - minY) / 2 * s, (maxZ - minZ) / 2 * s);
+function cellBox(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number) {
+    const center = vec3.fromValues((minX + maxX) / 2 * s, (minY + maxY) / 2 * s, (minZ + maxZ) / 2 * s);    //sredina med robovoma. npr če je minX=2 in maxX=4.. je to 4+2 /2 = 3
+    const halfSize = vec3.fromValues((maxX - minX) / 2 * s, (maxY - minY) / 2 * s, (maxZ - minZ) / 2 * s);      //polovica širine.. npr.  4-2  /2   =1. sega 1 levo in 1 desno.. od 2 do 4 ..
     scene!.addEntity(createCollider(name, center, halfSize));
+
+   
+
 }
 
-//TO SO OVIREE
+//TO SO OVIREE       //min:  x     y    z    max:  x   y   z
 cellBox("CellFloor",   -2.10, 0.00, -0.20,    2.36, 0.20, 2.30);
 cellBox("CellCeiling", -2.10, 2.87, -0.20,    2.36, 3.20, 2.30);
 cellBox("WallBack",    -2.10, 0.00, -0.30,    2.36, 3.07, 0.02);
@@ -141,12 +174,12 @@ if (SHOW_COLLIDERS) {
 
 const lamp = new Entity();
 lamp.name = "Lamp";
-const lampTransform = new Transform(TransformType.Free);
+const lampTransform = new Transform(TransformType.Free); //Komponenta za položaj. TransformType.Free je način iz ogrodja, ki pomeni, da položaj, rotacijo in razteg nastavljaš prosto, ročno.
 lampTransform.location = vec3.fromValues(0.13 * s, 2.0 * s, 1.0 * s);   // pod stropom celice
-lamp.addComponent(lampTransform);
-const lampLight = new Light(LightType.Point);
+lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
+const lampLight = new Light(LightType.Spot);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
-lampLight.ambient = 0.3;  //kolk tmne so sence
+lampLight.ambient = 0.3;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
 lamp.addComponent(lampLight);
 scene.addEntity(lamp);
 
@@ -170,11 +203,14 @@ camTransform.location = controller.eye;  // da kamero na lokacijo oči od igralc
 controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
 
 
+
+
+
 // ---------------------------------------------------------------------------
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon);
+const game = new Game(controller, playerCamera, spoon, note);  // ko smo nardil spoon ali note dodamo sem
 
 
 // ---------------------------------------------------------------------------
@@ -213,6 +249,8 @@ function resize() {
 
 window.addEventListener('resize', (_) => resize());
 resize();
+
+
 
 
 // ---------------------------------------------------------------------------

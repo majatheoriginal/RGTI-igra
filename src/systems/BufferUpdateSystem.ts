@@ -107,20 +107,22 @@ export function _writeMaterialBuffer(state: RenderState, entity: Entity) {
     }
 }
 
+//VSAK FRAME vzame podatke o luči IN JIH ZAPIŠE NA BUFFER da jih lahko sahder prebere kot loght...
 export function _writeLightBuffer(state: RenderState, entity: Entity) {
-    const light = entity.getComponent(Light);
-    const transform = entity.getComponent(Transform);
+    const light = entity.getComponent(Light);               //na vajah je bla luč npr fiksna in napisasn v shaderju..
+    const transform = entity.getComponent(Transform);                                   
     if (!light || !transform || !light.lightBuffer) {
         return;
     }
 
-    const m = transform.worldMatrix;   // položaj luči = zadnji stolpec matrike sveta
-    const c = light.color;
-    const k = light.intensity;
-    const a = light.ambient;
+    const m = transform.worldMatrix;   // položaj luči = zadnji stolpec matrike sveta           indeksi:  [0]  [4]  [8]  [12]      ← zadnji stolpec = TRANSLACIJA
+    const c = light.color;             //npr [1 0.9 07]                                               //  [1]  [5]  [9]  [13]         (x, y, z premik)
+    const k = light.intensity;                                                                         //  [2]  [6]  [10] [14]
+    const a = light.ambient;                                                                         //  [3]  [7]  [11] [15]
+                                                                                                                                                                          
     state.device.queue.writeBuffer(light.lightBuffer, 0, new Float32Array([
-        m[12], m[13], m[14], 1,             // position
-        c[0] * k, c[1] * k, c[2] * k, 1,    // color * intensity
+        m[12], m[13], m[14], 1,             // položaj luči v svetu
+        c[0] * k, c[1] * k, c[2] * k, 1,    // color * intensity 
         a, a, a, 1,                         // ambient
     ]));
 }

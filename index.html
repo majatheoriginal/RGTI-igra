@@ -33,10 +33,28 @@
         pointer-events: none;
         user-select: none;
     }
+
+    /* besedilo listka: na dnu zaslona, privzeto SKRITO */
+        #noteText {
+            position: fixed;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 500px;
+            padding: 16px 24px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #f0e6c8;
+            font-family: serif;
+            font-size: 18px;
+            border-radius: 6px;
+            display: none;          /* skrito, dokler ne pridemo blizu */
+            pointer-events: none;   /* ne prestreza klikov miške */
+        }
     </style>
   </head>
   <body>
     <canvas id="canvas"></canvas>
+    <div id="noteText">Če to bereš, išči pod umivalnikom ...</div>
     <div id="crosshair">+</div>
     <script type="importmap">
       {

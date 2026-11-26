@@ -64,10 +64,10 @@ export function resolveAABB(position: vec3, velocity: vec3, a: AABB, b: AABB): b
     }
 
     // predmet potisnemo stran od ovire vzdolž te osi
-    const centerA = (a.min[minAxis] + a.max[minAxis]) / 2;
-    const centerB = (b.min[minAxis] + b.max[minAxis]) / 2;
-    const direction = centerA < centerB ? -1 : 1;
-    position[minAxis] += direction * minOverlap;
+    const centerA = (a.min[minAxis] + a.max[minAxis]) / 2;      //sredina igralca na tej oci
+    const centerB = (b.min[minAxis] + b.max[minAxis]) / 2;      //sredina OVIRE
+    const direction = centerA < centerB ? -1 : 1;               //ali je desno ali levo od ovire?
+    position[minAxis] += direction * minOverlap;                //potisne ga ven
 
     // premaknemo tudi škatlo igralca, da naslednja ovira vidi nov položaj
     a.min[minAxis] += direction * minOverlap;
