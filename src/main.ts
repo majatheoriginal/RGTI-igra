@@ -105,7 +105,10 @@ document.addEventListener("keydown", (event) => {
 // ---------------------------------------------------------------------------
 
 // barva papirja (svetlo rumenkasta
-const noteImage = await createTempTexture(vec4.fromValues(0.95, 0.92, 0.8, 1));
+const noteImage = await fetch("data/note_image.png")
+    .then(response => response.blob())
+    .then(blob => createImageBitmap(blob));
+//const noteImage = await createTempTexture(vec4.fromValues(0.95, 0.92, 0.8, 1));
 // kvadraten listek 0.1 x 0.1 (velikost je neodvisna od celice, zato brez s)
 const note = createPlane(0.10, noteImage, 1, 0);
 note.name = "Note";

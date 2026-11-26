@@ -15,6 +15,8 @@ export class Game {
     private noteText: HTMLElement;  //in HTML element z besedilom (da ga lahko pokaže ali skrije)
 
     spoonPickup = false;   // ali igralec drži žlico
+    noteRead = false;           // ali je igralec že prebral listek
+    private spoonPosition: vec3; // kje je žlica, ko postane vidna (pod umivalnikom)
 
     pickupDistance = 0.9;  // največja vodoravna razdalja za pobiranje predmetov
     pickupAngle = 0.6;     // kako natančno moramo gledati proti predmetu (kosinus kota)
@@ -31,12 +33,25 @@ export class Game {
             throw Error("Element #noteText ne obstaja v index.html!");
         }
         this.noteText = noteText;
-            }
+
+        const spoonTransform = this.spoon.getComponent(Transform)!
+        this.spoonPosition= vec3.clone(spoonTransform.location);   // zapomnimo si pravo mesto kejr je
+        const hidden = vec3.clone(this.spoonPosition); //narifmo novo lokacijo
+        hidden[1] = hidden[1] - 100   // os y kaže navzgor -> 100 enot pod tla
+        spoonTransform.location = hidden;            // dodelimo prek setterja, da se matrika posodobi  
+        //                                              -- v class Trasnform je setter ki se izvede ko DODELIŠ vrednsot.. 
+
+        /**SKRIVANJE ŽLICE
+            Vzamemo Transform žlice, ki ima location pod umivalnikom (nastavljeno v main.ts).
+            To mesto si zapomnimo v spoonPosition KLONIRAMO lone, da dobimo kopijo, ki se ne bo spreminjala skupaj z žlico.
+            nardimo še eno kopijo (hidden) in ji zmanjšamo y za 100, da gre globoko v tla
+            To dodelimo žlici z =. Setter označi, da je treba matriko ponovno izračunati, zato se žlica res premakne. (to)  */
+        }
 
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)
     update(_dt: number) {
         // --- POBIRANJE ŽLICE (tipka E) --- //
-        if (this.controller.wasPressed("KeyE") && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
+        if (this.controller.wasPressed("KeyE") && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             this.spoonPickup = true;
             console.log("Spoon picked up!");
         }
@@ -52,7 +67,11 @@ export class Game {
             } else {
                 this.noteText.style.display = "none";
             }
-
+        //ko preberem prvič lsitek (ko je noteRead še fals) pokažem žlico..
+            if (nearNote && !this.noteRead) {
+                this.noteRead = true;
+                this.spoon.getComponent(Transform)!.location = vec3.clone(this.spoonPosition);
+            }
         
     }
 
