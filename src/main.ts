@@ -283,7 +283,27 @@ controller.feet = vec3.fromValues(0.8 * s, 0.2 * s, 1.4 * s);   // stojimo na tl
 controller.colliders = scene.getEntitiesByComponent(Collider);
 camTransform.location = controller.eye;  // da kamero na lokacijo oči od igralca
 controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
+controller.update(0) //rešetke za naslovom..
 
+// -------------------------------------
+// uporabniški vmesnik - HUD
+// -----------------------
+let started = false;
+
+const titleScreen = document.getElementById("title-screen")!
+const objectiveEl = document.getElementById("objective")!
+//ob kliku na naslov hočemo da se miška zakleene.. da se začne igra
+titleScreen.addEventListener("click", () => {
+    canvas.requestPointerLock();
+})
+document.addEventListener("pointerlockchange", () => {  //pointerlockchange se sproži ob vsakem zaklepu in odklepu miške..
+    if(document.pointerLockElement === canvas){ //pove ker element ma zaklenjeno miško .. in če je to vanca se je začela igra
+        titleScreen.style.display = "none";     //skrje element
+        started = true;
+        objectiveEl.textContent = "Pobegni iz celice";
+        objectiveEl.style.display = "block";
+    }
+})
 
 
 
@@ -346,9 +366,13 @@ function update() {
     const time = performance.now();
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
+    
 
-    controller.update(dt);     // gibanje igralca (WASD, skok, počep, trki)
-    game.update(dt);           // interakcije (žlica ...)
+    if(started){
+        controller.update(dt);     // gibanje igralca (WASD, skok, počep, trki)
+        game.update(dt);  // interakcije (žlica ...)
+    }
+           
     animate(scene!, dt);       // animacije
     computeTransforms(scene!);
 

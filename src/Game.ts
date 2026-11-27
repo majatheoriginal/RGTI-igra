@@ -33,6 +33,9 @@ export class Game {
     private key: Entity
     keyPickup = false //ce je ze al ni pobrau ključ
 
+    private promptEl: HTMLElement;
+    private objectiveEl: HTMLElement;
+
     constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity) {
         this.controller = controller;
         this.camera = camera;
@@ -48,6 +51,19 @@ export class Game {
             throw Error("Element #noteText ne obstaja v index.html!");
         }
         this.noteText = noteText;
+
+        const promptEl = document.getElementById("prompt");
+        if (!promptEl) {
+            throw Error("Element #prompt ne obstaja v index.html!");
+        }
+        this.promptEl = promptEl;
+
+        const objectiveEl = document.getElementById("objective");
+        if (!objectiveEl) {
+            throw Error("Element #objective ne obstaja v index.html!");
+        }
+        this.objectiveEl = objectiveEl;
+
 
         const spoonTransform = this.spoon.getComponent(Transform)!
         this.spoonPosition= vec3.clone(spoonTransform.location);   // zapomnimo si pravo mesto kejr je
@@ -65,6 +81,11 @@ export class Game {
 
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
     update(dt: number) {
+            let prompt: string | null = null;   // : ta sličica še nima poziva
+
+        if (!this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
+            prompt = "[E] Poberi";
+        }
         // --- POBIRANJE ŽLICE (tipka E) --- //
         if (this.controller.wasPressed("KeyE") && !this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             this.spoonPickup = true;
@@ -87,9 +108,14 @@ export class Game {
                 this.spoon.getComponent(Transform)!.location = vec3.clone(this.spoonPosition);
             }
         
-        
+    // NAPIS ZA KOPANJE ---
+        if (this.spoonPickup && !this.dug && this.isLookingAt(this.hole, 0.25)) {  //more držat žlico, še ne sme bit skopano in more gledat v lukno
+            prompt = "[drži E] Koplji";
+        } else if (this.spoonPickup && !this.dug) {
+            prompt = "Mogoče lahko s tem kaj izkopljem ..."; //če nismo blizu razpoke
+}
         // ----- KOPANJE: če imaš žlico, Drži E in morš gledat v razpoko---- 
-        if( this.spoonPickup && !this.dug && this.controller.keys.has("KeyE") && this.isLookingAt(this.hole, 0.8)){ //E DRŽIŠ
+        if( this.spoonPickup && !this.dug && this.controller.keys.has("KeyE") && this.isLookingAt(this.hole, 0.25)){ //E DRŽIŠ
             this.digProgress += dt / this.digTime  //vsak frame mal anprejduemo
 
             if (this.digProgress >= 1){
@@ -109,15 +135,30 @@ export class Game {
             const size = 0.1 + 0.9 * this.digProgress;      //ko je progress 0 je size =0.1
             this.hole.getComponent(Transform)!.scale = vec3.fromValues(0.4 * size, 0.5 * size, 0.005);
     }
+
+
+      // NAPIS ZA KLJUČ 
+    if (!this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
+        prompt = "[E] Poberi";
+    }
     // --- POBIRANJE KLJUČA (tipka E) ---
     if (this.controller.wasPressed("KeyE") && !this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
         this.keyPickup = true
         console.log("Key picked up!")
     }
-    // --- KLJUČ V ROKI ---
+    // -- KLJUČ V ROKI --
     if (this.keyPickup) {
         this.holdInHand(this.key)
     }
+    // --- POZIV: enkrat zapišemo v HTML ---        
+        if (prompt) {                       // če kdo nastavi besedilo ga pokaži, če ne pa skriji
+            this.promptEl.textContent = prompt;
+            this.promptEl.style.display = "block";
+        } else {
+            this.promptEl.style.display = "none";
+        }
+
+
 }
 
 
