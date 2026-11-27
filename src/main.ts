@@ -160,6 +160,7 @@ cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 //će je potrebno se tukis to pomožno funkcijo dodajo nove ovire... 
+//cellBox("TestStrop", 0.3, 1.2, 1.0,   1.3, 1.4, 1.8);   // ZAČASNO: nizek strop sredi celice
 
 
 const SHOW_COLLIDERS = false;

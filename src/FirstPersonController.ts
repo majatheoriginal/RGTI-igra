@@ -1,7 +1,7 @@
 import { quat, vec3 } from "gl-matrix";
 import { Transform } from "./components/Transform.ts";
 import type { Entity } from "./Entity.ts";
-import { getAABB, resolveAABB, type AABB } from "./Collision.ts";
+import { aabbIntersection, getAABB, resolveAABB, type AABB } from "./Collision.ts";
 
 /**
  * Prvoosebni igralec: miška (gledanje), WASD (hoja), Space (skok), Shift (počep).
@@ -24,6 +24,9 @@ export class FirstPersonController {
     normalHeight = 1.4;     // višina oči , ko stoji
     crouchHeight = 0.75;    // višina oči  v počepu
     private eyeHeight = 1.4;
+    standHeight = 1.6
+    crouchBodyHeight = 0.9  //za trtke v počepu!!
+    crouching=false;
 
     colliders: Entity[] = [];   // ovire: stene, rešetke, postelja ...
 
@@ -95,12 +98,38 @@ export class FirstPersonController {
             vec3.normalize(direction, direction);
         }
 
+        // POČEP: gladko spreminjamo višino TELESA IN OČI
+        const wantsCrouch = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+        if(wantsCrouch){
+            this.crouching=true
+        }else if (this.crouching && this.canStandUp()){  //vstanem le če je nad nam prostor in lahko...
+            this.crouching = false
+        }
+        let targetHeight;
+        if (this.crouching) {
+            this.bodyHeight = this.crouchBodyHeight;    //če počepas se srpemeni višina...
+            targetHeight = this.crouchHeight;
+        } else {
+            this.bodyHeight = this.standHeight;
+            targetHeight = this.normalHeight;
+        }
+        this.eyeHeight += (targetHeight - this.eyeHeight) * Math.min(dt * 8, 1);  
+
+        // zasuk: najprej yaw okoli Y, nato pitch okoli X
+        const qYaw = quat.setAxisAngle(quat.create(), [0, 1, 0], this.yaw);
+        const qPitch = quat.setAxisAngle(quat.create(), [1, 0, 0], this.pitch);
+
+        this.transform.location = this.eye;
+        this.transform.rotation = quat.multiply(quat.create(), qYaw, qPitch);
+
+
+
         // hitrost (os Y kaže navzgor!)
         this.velocity[0] = direction[0] * this.moveSpeed;
         this.velocity[2] = direction[2] * this.moveSpeed;
 
         // SKOK: le, če stojimo na tleh
-        if (this.keys.has("Space") && this.onGround) {
+        if (this.keys.has("Space") && this.onGround &&!this.crouching) {
             this.velocity[1] = this.jumpSpeed;
         }
 
@@ -125,21 +154,9 @@ export class FirstPersonController {
                 this.onGround = true; // stojimo na oviri (tla celice, postelja ...)
             }
         }
-
-        // POČEP: gladko spreminjamo le višino oči
-        const crouching = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
-        const targetHeight = crouching ? this.crouchHeight : this.normalHeight;
-        this.eyeHeight += (targetHeight - this.eyeHeight) * Math.min(dt * 8, 1);
-
-        // zasuk: najprej yaw okoli Y, nato pitch okoli X
-        const qYaw = quat.setAxisAngle(quat.create(), [0, 1, 0], this.yaw);
-        const qPitch = quat.setAxisAngle(quat.create(), [1, 0, 0], this.pitch);
-
-        this.transform.location = this.eye;
-        this.transform.rotation = quat.multiply(quat.create(), qYaw, qPitch);
     }
 
-    /** Škatla igralčevega telesa v koordinatah sveta. */
+    // Škatla igralčevega telesa v koordinatah sveta.
     getBodyAABB(): AABB {
         return {
             min: vec3.fromValues(
@@ -154,4 +171,31 @@ export class FirstPersonController {
             ),
         };
     }
+
+
+    //reverja če igralec vtsane ALI SE ZALETI V STROP -- zelo podobno kot getBodyAABB le da je škatla take velikosti kot bi bilo telo če bi igralec stal...
+    private canStandUp(): boolean {
+    const standing: AABB = {
+        min: vec3.fromValues(
+            this.feet[0] - this.radius,
+            this.feet[1] + 0.01,               // +0.01 .. malo dvignemo da se ne prekrivamos  tlemi-- zanima nas samo če je nad nami kaj
+            this.feet[2] - this.radius,
+        ),
+        max: vec3.fromValues(
+            this.feet[0] + this.radius,
+            this.feet[1] + this.standHeight,   // STOJEČA višina, ne trenutna
+            this.feet[2] + this.radius,
+        ),
+    };
+    for (const collider of this.colliders) {
+        if (aabbIntersection(standing, getAABB(collider))) {
+            return false;   // nad nami je ovira
+        }
+    }
+    return true;
+}
+
+
+
+
 }
