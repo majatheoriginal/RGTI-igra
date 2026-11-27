@@ -66,7 +66,7 @@ export class Game {
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
     update(dt: number) {
         // --- POBIRANJE ŽLICE (tipka E) --- //
-        if (this.controller.wasPressed("KeyE") && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
+        if (this.controller.wasPressed("KeyE") && !this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             this.spoonPickup = true;
             console.log("Spoon picked up!");
         }
@@ -97,7 +97,13 @@ export class Game {
                 this.dug = true
                 //zamašek zdej odstranimo iz ovir-- da gremo lahko skozi luknjo
                 this.controller.colliders = this.controller.colliders.filter((c) => c !== this.holePlug);       //to delue kot.. obdrži vsako oviro c ki ni holePlug
-                console.log("Rov skopan!");                     
+                console.log("Rov skopan!");
+
+                this.spoonPickup  = false
+                const spoonTransform = this.spoon.getComponent(Transform)!
+                const spoonHidden = vec3.clone(spoonTransform.location)
+                spoonHidden[1] -= 100                     // 100 enot pod tla
+                spoonTransform.location = spoonHidden                  
             }
                 // luknja raste: od 10 % (razpoka) do 100 % (cela odprtina)
             const size = 0.1 + 0.9 * this.digProgress;      //ko je progress 0 je size =0.1
