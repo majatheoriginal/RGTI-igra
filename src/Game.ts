@@ -1,14 +1,204 @@
+import { quat, vec3 } from "gl-matrix";
+import { Transform } from "./components/Transform.ts";
+import type { Entity } from "./Entity.ts";
+import type { FirstPersonController } from "./FirstPersonController.ts";
+
+/**
+ * Logika igre: interakcije igralca s predmeti (žlica, kasneje ključ, vrata ...).
+ * main.ts skrbi le za nalaganje scene in zanko, vse "pravila igre" so tukaj.
+ */
+export class Game {
+    private controller: FirstPersonController;
+    private camera: Entity;
+    private spoon: Entity;
+    private note: Entity;   //Game si mora zapomniti listek (da ve, kje je)
+    private noteText: HTMLElement;  //in HTML element z besedilom (da ga lahko pokaže ali skrije)
+    
+
+    spoonPickup = false;   // ali igralec drži žlico
+    noteRead = false;           // ali je igralec že prebral listek
+    private spoonPosition: vec3; // kje je žlica, ko postane vidna (pod umivalnikom)
+
+    pickupDistance = 0.9;  // največja vodoravna razdalja za pobiranje predmetov
+    pickupAngle = 0.6;     // kako natančno moramo gledati proti predmetu (kosinus kota)
+    readDistance = 0.9;  //kako delč lsitka mroamo biti da ga preberemo
+
+    //za luknjo
+    private hole: Entity
+    private holePlug: Entity    
+    digProgress = 0
+    dug= false      //če je že skopan
+    digTime =4;     //kolk dolgo naj koplje
+
+    private key: Entity
+    keyPickup = false //ce je ze al ni pobrau ključ
+
+    private promptEl: HTMLElement;
+    private objectiveEl: HTMLElement;
+
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity) {
+        this.controller = controller;
+        this.camera = camera;
+        this.spoon = spoon;
+        this.note = note; //še sem raimo dodat note
+        this.hole = hole;
+        this.holePlug = holePlug
+        this.key = key
+        
+
+        const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
+        if (!noteText) {                // (bi delalo tudi brez)
+            throw Error("Element #noteText ne obstaja v index.html!");
+        }
+        this.noteText = noteText;
+
+        const promptEl = document.getElementById("prompt");
+        if (!promptEl) {
+            throw Error("Element #prompt ne obstaja v index.html!");
+        }
+        this.promptEl = promptEl;
+
+        const objectiveEl = document.getElementById("objective");
+        if (!objectiveEl) {
+            throw Error("Element #objective ne obstaja v index.html!");
+        }
+        this.objectiveEl = objectiveEl;
 
 
-export class Game{
-    constructor(){
-            //tu se koda zažene ko igro naredimo
-        console.log("game narejen!")
+        const spoonTransform = this.spoon.getComponent(Transform)!
+        this.spoonPosition= vec3.clone(spoonTransform.location);   // zapomnimo si pravo mesto kejr je
+        const hidden = vec3.clone(this.spoonPosition); //narifmo novo lokacijo
+        hidden[1] = hidden[1] - 100   // os y kaže navzgor -> 100 enot pod tla
+        spoonTransform.location = hidden;            // dodelimo prek setterja, da se matrika posodobi  
+        //                                              -- v class Trasnform je setter ki se izvede ko DODELIŠ vrednsot.. 
+
+        /**SKRIVANJE ŽLICE
+            Vzamemo Transform žlice, ki ima location pod umivalnikom (nastavljeno v main.ts).
+            To mesto si zapomnimo v spoonPosition KLONIRAMO lone, da dobimo kopijo, ki se ne bo spreminjala skupaj z žlico.
+            nardimo še eno kopijo (hidden) in ji zmanjšamo y za 100, da gre globoko v tla
+            To dodelimo žlici z =. Setter označi, da je treba matriko ponovno izračunati, zato se žlica res premakne. (to)  */
+        }
+
+    // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
+    update(dt: number) {
+            let prompt: string | null = null;   // : ta sličica še nima poziva
+
+        if (!this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
+            prompt = "[E] Poberi";
+        }
+        // --- POBIRANJE ŽLICE (tipka E) --- //
+        if (this.controller.wasPressed("KeyE") && !this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
+            this.spoonPickup = true;
+            console.log("Spoon picked up!");
+        }
+        // --- ŽLICA V ROKI --- //
+        if (this.spoonPickup) {
+            this.holdInHand(this.spoon);
+        }
+        // --- LISTEK: blizu -> pokaži besedilo, daleč -> skrij --- //
+        const nearNote = this.isLookingAt(this.note, this.readDistance);            //če je ta razdalja ki smo jo izračunali (spodaj) manjša od readDistance k smo jo določili se prikaže--
+        if (nearNote) {
+                this.noteText.style.display = "block";
+            } else {
+                this.noteText.style.display = "none";
+            }
+        //ko preberem prvič lsitek (ko je noteRead še fals) pokažem žlico..
+            if (nearNote && !this.noteRead) {
+                this.noteRead = true;
+                this.spoon.getComponent(Transform)!.location = vec3.clone(this.spoonPosition);
+            }
+        
+    // NAPIS ZA KOPANJE ---
+        if (this.spoonPickup && !this.dug && this.isLookingAt(this.hole, 0.25)) {  //more držat žlico, še ne sme bit skopano in more gledat v lukno
+            prompt = "[drži E] Koplji";
+        } else if (this.spoonPickup && !this.dug) {
+            prompt = "Mogoče lahko s tem kaj izkopljem ..."; //če nismo blizu razpoke
+}
+        // ----- KOPANJE: če imaš žlico, Drži E in morš gledat v razpoko---- 
+        if( this.spoonPickup && !this.dug && this.controller.keys.has("KeyE") && this.isLookingAt(this.hole, 0.25)){ //E DRŽIŠ
+            this.digProgress += dt / this.digTime  //vsak frame mal anprejduemo
+
+            if (this.digProgress >= 1){
+                this.digProgress =1
+                this.dug = true
+                //zamašek zdej odstranimo iz ovir-- da gremo lahko skozi luknjo
+                this.controller.colliders = this.controller.colliders.filter((c) => c !== this.holePlug);       //to delue kot.. obdrži vsako oviro c ki ni holePlug
+                console.log("Rov skopan!");
+
+                this.spoonPickup  = false
+                const spoonTransform = this.spoon.getComponent(Transform)!
+                const spoonHidden = vec3.clone(spoonTransform.location)
+                spoonHidden[1] -= 100                     // 100 enot pod tla
+                spoonTransform.location = spoonHidden                  
+            }
+                // luknja raste: od 10 % (razpoka) do 100 % (cela odprtina)
+            const size = 0.1 + 0.9 * this.digProgress;      //ko je progress 0 je size =0.1
+            this.hole.getComponent(Transform)!.scale = vec3.fromValues(0.4 * size, 0.5 * size, 0.005);
     }
 
-    update(dt:number){
-                // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)
 
+      // NAPIS ZA KLJUČ 
+    if (!this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
+        prompt = "[E] Poberi";
+    }
+    // --- POBIRANJE KLJUČA (tipka E) ---
+    if (this.controller.wasPressed("KeyE") && !this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
+        this.keyPickup = true
+        console.log("Key picked up!")
+    }
+    // -- KLJUČ V ROKI --
+    if (this.keyPickup) {
+        this.holdInHand(this.key)
+    }
+    // --- POZIV: enkrat zapišemo v HTML ---        
+        if (prompt) {                       // če kdo nastavi besedilo ga pokaži, če ne pa skriji
+            this.promptEl.textContent = prompt;
+            this.promptEl.style.display = "block";
+        } else {
+            this.promptEl.style.display = "none";
+        }
+
+
+}
+
+
+        
+
+
+    /** ZA ŽLICO   + ZDAJ ZA NOTE + za KEY
+     * Ali je predmet dovolj blizu(maxDistance) in ali gledamo proti njemu.
+     * Razdaljo merimo vodoravno (od stopal), da lahko pobiramo tudi predmete na tleh.
+     */
+    private isLookingAt(object: Entity, maxDistance: number ): boolean {        //za note smo dodal ta MaxDistance - treba povedat kolk blizu more bit igralec.. tako loh dela za žlico in note
+        const objectPosition = object.getComponent(Transform)!.location;
+
+        // smer od igralca proti predmetu (višinsko razliko ignoriramo)
+        const directionToObject = vec3.sub(vec3.create(), objectPosition, this.controller.feet);
+        directionToObject[1] = 0;
+        const distance = vec3.length(directionToObject);
+        if (distance < 0.0001) {
+            return true; // stojimo točno nad predmetom
+        }
+        vec3.normalize(directionToObject, directionToObject);
+
+        // skalarni produkt: 1 = gledamo naravnost proti predmetu
+        const looking = vec3.dot(this.controller.forward, directionToObject);
+
+        return distance < maxDistance && looking > this.pickupAngle;        //če je dovolj vlizu in če gleda v smer..
     }
 
+    /** Predmet postavi pred igralca, malo desno in nižje, kot da ga drži v roki. */
+    private holdInHand(object: Entity) {
+        const cameraTransform = this.camera.getComponent(Transform)!;
+        const objectTransform = object.getComponent(Transform)!;
+
+        const position = vec3.clone(cameraTransform.location);
+        vec3.scaleAndAdd(position, position, this.controller.forward, 0.3);   // naprej
+        vec3.scaleAndAdd(position, position, this.controller.right, 0.25);    // desno
+        position[1] -= 0.4;                                                   // nižje
+
+        // prek setterjev, da se matrika posodobi
+        objectTransform.location = position;
+        objectTransform.rotation = quat.clone(cameraTransform.rotation);
+    }
 }

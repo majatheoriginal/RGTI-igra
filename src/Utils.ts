@@ -71,3 +71,74 @@ export async function createTempTexture(color?: vec4) {
     const bitmap = await createImageBitmap(texture);
     return bitmap;
 }
+
+/**
+ *  Kocka od -1 do 1, sestavljena iz 6 ploskev.
+ * Vsaka ploskev je kvadrat iz 4 oglišč (kot createPlane), skupaj 24 oglišč.
+ * Vsaka ploskev ima SVOJO normalo, zato je osvetlitev pravilna.
+ * @param texture       slika za vse ploskve
+ * @param t         kolikokrat se tekstura ponovi na ploskvi
+ */
+export function createBox(texture: ImageBitmap, t: number): Entity {            //funkcija ki nardi kocko iz 6 ploskev...
+    // za vsako ploskev: n = normala (kam gleda), u in v = smeri po ploskvi
+    // 11 števil na oglišče (kot v createPlane):
+    // položaj (3),     normala (3),   uv (2),   tangenta (3, shader je ne uporablja)
+    const vertices = new Float32Array([
+        // ZGORNJA ploskev (y = 1), normala gleda gor
+        -1,  1, -1,     0,  1,  0,     0, 0,     0, 0, 0,
+         1,  1, -1,     0,  1,  0,     t, 0,     0, 0, 0,
+        -1,  1,  1,     0,  1,  0,     0, t,     0, 0, 0,
+         1,  1,  1,     0,  1,  0,     t, t,     0, 0, 0,
+
+        // SPODNJA ploskev (y = -1), normala gleda dol
+        -1, -1, -1,     0, -1,  0,     0, 0,     0, 0, 0,
+         1, -1, -1,     0, -1,  0,     t, 0,     0, 0, 0,
+        -1, -1,  1,     0, -1,  0,     0, t,     0, 0, 0,
+         1, -1,  1,     0, -1,  0,     t, t,     0, 0, 0,
+
+        // SPREDNJA ploskev (z = 1), normala gleda naprej (+z)
+        -1,  1,  1,     0,  0,  1,     0, 0,     0, 0, 0,
+         1,  1,  1,     0,  0,  1,     t, 0,     0, 0, 0,
+        -1, -1,  1,     0,  0,  1,     0, t,     0, 0, 0,
+         1, -1,  1,     0,  0,  1,     t, t,     0, 0, 0,
+
+        // ZADNJA ploskev (z = -1), normala gleda nazaj (-z)
+         1,  1, -1,     0,  0, -1,     0, 0,     0, 0, 0,
+        -1,  1, -1,     0,  0, -1,     t, 0,     0, 0, 0,
+         1, -1, -1,     0,  0, -1,     0, t,     0, 0, 0,
+        -1, -1, -1,     0,  0, -1,     t, t,     0, 0, 0,
+
+        // DESNA ploskev (x = 1), normala gleda desno (+x)
+         1,  1,  1,     1,  0,  0,     0, 0,     0, 0, 0,
+         1,  1, -1,     1,  0,  0,     t, 0,     0, 0, 0,
+         1, -1,  1,     1,  0,  0,     0, t,     0, 0, 0,
+         1, -1, -1,     1,  0,  0,     t, t,     0, 0, 0,
+
+        // LEVA ploskev (x = -1), normala gleda levo (-x)
+        -1,  1, -1,    -1,  0,  0,     0, 0,     0, 0, 0,
+        -1,  1,  1,    -1,  0,  0,     t, 0,     0, 0, 0,
+        -1, -1, -1,    -1,  0,  0,     0, t,     0, 0, 0,
+        -1, -1,  1,    -1,  0,  0,     t, t,     0, 0, 0,
+    ]);
+
+    // vsaka ploskev = 2 trikotnika (enako kot v createPlane: 0,2,1 in 1,2,3),
+    // le da se pri vsaki naslednji ploskvi številke zamaknejo za 4
+    const indices = new Uint32Array([
+         0,  2,  1,    1,  2,  3,   // zgornja
+         4,  6,  5,    5,  6,  7,   // spodnja
+         8, 10,  9,    9, 10, 11,   // sprednja
+        12, 14, 13,   13, 14, 15,   // zadnja
+        16, 18, 17,   17, 18, 19,   // desna
+        20, 22, 21,   21, 22, 23,   // leva
+    ]);
+
+    const material = new BasicMaterial(texture, vec4.fromValues(1, 1, 1, 1));
+    const mesh = new Mesh();
+    mesh.addPrimitive(new Primitive(vertices, indices, material));
+
+    const box = new Entity();
+    box.addComponent(mesh);
+    box.addComponent(new Transform(TransformType.Free));
+    return box;
+
+}

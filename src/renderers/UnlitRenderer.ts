@@ -2,6 +2,7 @@ import { Camera } from "../components/Camera.ts";
 import { Mesh } from "../components/Mesh.ts";
 import { Skin } from "../components/Skin.ts";
 import { Transform } from "../components/Transform.ts";
+import { Light } from "../components/Light.ts";
 import { BasicMaterial, Material } from "../data/Material.ts";
 import type { Entity } from "../Entity.ts";
 import type { RenderState } from "../RenderState.ts";
@@ -42,17 +43,24 @@ export class UnlitRenderer {
 
         const cameraBindGroupLayout = renderState.device.createBindGroupLayout({
             label: 'UnlitCameraLayout',
-            entries: [{
-                binding: 0,  // View + Projection matrix
-                visibility: GPUShaderStage.VERTEX,
-                buffer: { type: 'uniform' }
-            }]
+            entries: [
+                {
+                    binding: 0,  // View + Projection matrix
+                    visibility: GPUShaderStage.VERTEX,
+                    buffer: { type: 'uniform' }
+                },
+                {
+                    binding: 1,  // Light (position, color, ambient)
+                    visibility: GPUShaderStage.FRAGMENT,
+                    buffer: { type: 'uniform' }
+                }
+            ]
         });
 
         const modelBindGroupLayout = renderState.device.createBindGroupLayout({
             label: 'UnlitModelLayout',
             entries: [{
-                binding: 0, // Model matrix
+                binding: 0, // Model matrix + normal matrix
                 visibility: GPUShaderStage.VERTEX,
                 buffer: { type: 'uniform' }
             }]
@@ -70,7 +78,7 @@ export class UnlitRenderer {
                     binding: 1,
                     visibility: GPUShaderStage.FRAGMENT,
                     texture: {
-                        sampleType: 'unfilterable-float',
+                        sampleType: 'float',   // dovoli linearno filtriranje
                         viewDimension: '2d',
                         multisampled: false
                     }
@@ -79,7 +87,7 @@ export class UnlitRenderer {
                     binding: 2,
                     visibility: GPUShaderStage.FRAGMENT,
                     sampler: {
-                        type: 'non-filtering'
+                        type: 'filtering'
                     }
                 }
             ]
@@ -198,12 +206,16 @@ export class UnlitRenderer {
         if (!cameraComponent || !cameraComponent.cameraBuffer) {
             throw Error("Provided entity is not a valid camera!");
         }
+        const light = scene.getEntitiesByComponent(Light)[0]?.getComponent(Light);
+        if (!light || !light.lightBuffer) {
+            throw Error("The scene needs an entity with a Light component!");
+        }
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
-            entries: [{
-                binding: 0,
-                resource: cameraComponent.cameraBuffer
-            }]
+            entries: [
+                { binding: 0, resource: cameraComponent.cameraBuffer },
+                { binding: 1, resource: light.lightBuffer }
+            ]
         });
 
         for (const entity of scene.entities) {

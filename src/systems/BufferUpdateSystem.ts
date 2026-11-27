@@ -6,6 +6,8 @@ import { Mesh } from "../components/Mesh.ts";
 import type { Entity } from "../Entity.ts";
 import { BasicMaterial } from "../data/Material.ts";
 import { Skin } from "../components/Skin.ts";
+import { Light } from "../components/Light.ts";
+import { mat4 } from "gl-matrix";
 
 export function _writeCameraBuffer(state: RenderState, entity: Entity) {
     const camera = entity.getComponent(Camera);
@@ -21,8 +23,8 @@ export function _writeCameraBuffer(state: RenderState, entity: Entity) {
     const viewMatrix = transform.viewMatrix;
 
     if (camera.cameraBuffer) {
-        state.device.queue.writeBuffer(camera.cameraBuffer, 0, viewMatrix);
-        state.device.queue.writeBuffer(camera.cameraBuffer, 64, camera.perspectiveProjection);
+        state.device.queue.writeBuffer(camera.cameraBuffer, 0, viewMatrix as Float32Array);
+        state.device.queue.writeBuffer(camera.cameraBuffer, 64, camera.perspectiveProjection as Float32Array);
     } else {
         console.warn("Camera buffer was not initialized! Ignoring...");
     }
@@ -35,7 +37,12 @@ export function _writeTransformBuffer(state: RenderState, entity: Entity) {
     }
 
     if (transform.uniformBuffer) {
-        state.device.queue.writeBuffer(transform.uniformBuffer, 0, transform.worldMatrix);
+        state.device.queue.writeBuffer(transform.uniformBuffer, 0, transform.worldMatrix as Float32Array);
+
+        // matrika normal = inverz transponirane matrike modela (kot na vajah)
+        const normalMatrix = mat4.invert(mat4.create(), transform.worldMatrix) ?? mat4.create();
+        mat4.transpose(normalMatrix, normalMatrix);
+        state.device.queue.writeBuffer(transform.uniformBuffer, 64, normalMatrix as Float32Array);
     } else {
         console.warn("Transform buffer was not initialized! Ignoring...");
     }
@@ -61,7 +68,7 @@ export function _writeMeshBuffers(state: RenderState, entity: Entity) {
                 console.warn("Index buffer not initialized!");
             }
         
-            if (primitive.skinVertexBuffer) {
+            if (primitive.skinVertexBuffer && primitive.skinVertices) {
                 state.device.queue.writeBuffer(primitive.skinVertexBuffer, 0, primitive.skinVertices);
             }
         }
@@ -96,8 +103,28 @@ export function _writeMaterialBuffer(state: RenderState, entity: Entity) {
             continue;
         }
 
-        state.device.queue.writeBuffer(material.uniformBuffer, 0, material.baseColor);
+        state.device.queue.writeBuffer(material.uniformBuffer, 0, material.baseColor as Float32Array);
     }
+}
+
+//VSAK FRAME vzame podatke o luči IN JIH ZAPIŠE NA BUFFER da jih lahko sahder prebere kot loght...
+export function _writeLightBuffer(state: RenderState, entity: Entity) {
+    const light = entity.getComponent(Light);               //na vajah je bla luč npr fiksna in napisasn v shaderju..
+    const transform = entity.getComponent(Transform);                                   
+    if (!light || !transform || !light.lightBuffer) {
+        return;
+    }
+
+    const m = transform.worldMatrix;   // položaj luči = zadnji stolpec matrike sveta           indeksi:  [0]  [4]  [8]  [12]      ← zadnji stolpec = TRANSLACIJA
+    const c = light.color;             //npr [1 0.9 07]                                               //  [1]  [5]  [9]  [13]         (x, y, z premik)
+    const k = light.intensity;                                                                         //  [2]  [6]  [10] [14]
+    const a = light.ambient;                                                                         //  [3]  [7]  [11] [15]
+                                                                                                                                                                          
+    state.device.queue.writeBuffer(light.lightBuffer, 0, new Float32Array([
+        m[12], m[13], m[14], 1,             // položaj luči v svetu
+        c[0] * k, c[1] * k, c[2] * k, 1,    // color * intensity 
+        a, a, a, 1,                         // ambient
+    ]));
 }
 
 /**
@@ -114,5 +141,6 @@ export function updateBuffers(state: RenderState, scene: Scene) {
         _writeCameraBuffer(state, entity);
         _writeTransformBuffer(state, entity);
         _writeSkinBuffer(state, entity);
+        _writeLightBuffer(state, entity);
     }
 }
