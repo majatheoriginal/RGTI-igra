@@ -30,13 +30,18 @@ export class Game {
     dug= false      //če je že skopan
     digTime =4;     //kolk dolgo naj koplje
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity) {
+    private key: Entity
+    keyPickup = false //ce je ze al ni pobrau ključ
+
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
         this.note = note; //še sem raimo dodat note
         this.hole = hole;
         this.holePlug = holePlug
+        this.key = key
+        
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
         if (!noteText) {                // (bi delalo tudi brez)
@@ -98,13 +103,22 @@ export class Game {
             const size = 0.1 + 0.9 * this.digProgress;      //ko je progress 0 je size =0.1
             this.hole.getComponent(Transform)!.scale = vec3.fromValues(0.4 * size, 0.5 * size, 0.005);
     }
+    // --- POBIRANJE KLJUČA (tipka E) ---
+    if (this.controller.wasPressed("KeyE") && !this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
+        this.keyPickup = true
+        console.log("Key picked up!")
+    }
+    // --- KLJUČ V ROKI ---
+    if (this.keyPickup) {
+        this.holdInHand(this.key)
+    }
 }
 
 
         
 
 
-    /** ZA ŽLICO   + ZDAJ ZA NOTE
+    /** ZA ŽLICO   + ZDAJ ZA NOTE + za KEY
      * Ali je predmet dovolj blizu(maxDistance) in ali gledamo proti njemu.
      * Razdaljo merimo vodoravno (od stopal), da lahko pobiramo tudi predmete na tleh.
      */

@@ -238,6 +238,17 @@ holeTransform.location = vec3.fromValues(0.9, 0.7, 0.03)  //sredina odprtine.. p
 holeTransform.scale = vec3.fromValues(0.04, 0.05, 0.005)  //zlo majhna na začetku
 scene.addEntity(hole)
 
+// --------------------------------
+// KLJUČ
+// ----------------------------
+const keyImage = await createTempTexture(vec4.fromValues(1, 0.8, 0.2, 1))
+const key = createBox(keyImage, 1)
+key.name = "Key"
+const keyTransform = key.getComponent(Transform)!
+keyTransform.location = vec3.fromValues(0.9, 0.22, -3.5)   // v rovu
+keyTransform.scale = vec3.fromValues(0.06, 0.02, 0.03)                 // ~12 × 4 × 6 cm
+scene.addEntity(key)
+
 
 // ---------------------------------------------------------------------------
 // Luč
@@ -281,7 +292,7 @@ controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------
