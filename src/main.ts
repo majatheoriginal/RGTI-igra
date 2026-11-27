@@ -16,9 +16,9 @@ import { Entity } from "./Entity.ts";
 import { FirstPersonController } from "./FirstPersonController.ts";
 import { createPlane } from "./createPlane.ts";
 import { Game } from "./Game.ts";
-import { createCube, createTempTexture } from "./Utils.ts";
+import { createBox, createCube, createTempTexture } from "./Utils.ts";
 import { createCollider } from "./Collision.ts";
-
+import { Primitive } from "./data/Primitive.ts";
 
 // ---------------------------------------------------------------------------
 // Inicializacija WebGPU
@@ -67,7 +67,24 @@ if (!room) {
 const roomTransform = room.getComponent(Transform)!;
 roomTransform.location = vec3.fromValues(0, 0, 0);
 roomTransform.scale = vec3.fromValues(ROOM_SCALE, ROOM_SCALE, ROOM_SCALE);
+// Model ima zadnjo steno DVAKRAT: notranjo  in zunanjo (z ≈ -0.94). Zunanja bi presekala rov, zato jo odstranimo iz mreže.
+function isOuterBackWall(primitive: Primitive): boolean {   //gre ćez vsa ogjišča.. 
+    // oglišča so zapisana po 11 števil: x, y, z, ... -> z je na mestu i + 2
+    for (let i = 0; i < primitive.vertices.length; i += 11) {
+        const z = primitive.vertices[i + 2];
+        if (Math.abs(z - (-15.6255)) > 0.01) {          //Zadnja stena stoji pokonci in je obrnjena proti nam, zato so vse njene točke enako daleč zadaj, torej imajo vse enako koordinato z (−15.6).
+            return false;   // vsaj eno oglišče ni na zadnji ravnini -> to ni ta stena
+        }
+    }
+    return true;            // vsa oglišča so na z = -15.6255 -> to je zunanja zadnja stena
+}
 
+const roomMesh = room.getComponent(Mesh)!;
+for (const [materialType, primitives] of roomMesh.primitives) {
+    // obdržimo vse dele razen zunanje zadnje stene
+    const kept = primitives.filter((p) => !isOuterBackWall(p));
+    roomMesh.primitives.set(materialType, kept);
+}
 // Mere sten smo izmerili v svetu pri ROOM_SCALE = 0.06.
 // Faktor s jih prilagodi, če velikost celice kasneje spremenimo
 // (pri 0.06 je s = 1, pri 0.12 bi bil s = 2 ...), tako da se ovire
@@ -140,27 +157,66 @@ spoonTransform.scale = vec3.fromValues(0.1, 0.1, 0.1);   // velikost
 // Ovire (nevidne škatle za zaznavanje trkov)
 // ---------------------------------------------------------------------------
 
+const stoneImage = await fetch("data/textures/stonewall.jpg")
+    .then(response => response.blob())
+    .then(blob => createImageBitmap(blob));
+
+//vidna sten Z OVIRO... podana z najmanjšim in anjvečjim ogliščem tako kto cellBox..  -- zelo podobno kot cellBox le da ta stena mora bibiti vidna
+
+// VIDNA stena z oviro: enako kot cellBox, le da dobi še mrežo (Mesh), zato jo vidimo.
+// Tu NI množenja s s, ker rov in soba nista del modela celice.
+function wall(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number) {
+    const center = vec3.fromValues((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);     // sredina med robovoma
+    const halfSize = vec3.fromValues((maxX - minX) / 2, (maxY - minY) / 2, (maxZ - minZ) / 2);   // polovica širine
+
+    const entity = createCollider(name, center, halfSize);      // nevidna ovira (kot pri cellBox)
+    const box = createBox(stoneImage, 2);    // 1. naredimo celo kamnito kocko (entiteto)
+    const mesh = box.getComponent(Mesh)!;    // 2. iz nje vzamemo SAMO komponento Mesh
+    entity.addComponent(mesh);               /// oviri dodamo mrežo -> postane vidna
+
+    scene!.addEntity(entity);
+    return entity;
+}
+
+
+
 // Škatla podana z najmanjšim in največjim ogliščem (v merah pri ROOM_SCALE = 0.06).
 function cellBox(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number) {
     const center = vec3.fromValues((minX + maxX) / 2 * s, (minY + maxY) / 2 * s, (minZ + maxZ) / 2 * s);    //sredina med robovoma. npr če je minX=2 in maxX=4.. je to 4+2 /2 = 3
     const halfSize = vec3.fromValues((maxX - minX) / 2 * s, (maxY - minY) / 2 * s, (maxZ - minZ) / 2 * s);      //polovica širine.. npr.  4-2  /2   =1. sega 1 levo in 1 desno.. od 2 do 4 ..
-    scene!.addEntity(createCollider(name, center, halfSize));
 
-   
+    const collider = createCollider(name, center, halfSize);    //to dodamo zaradi luknje v steni...
+    scene!.addEntity(collider);
+    return collider;     // vrnemo oviro, da si jo lahko zapomnimo (npr. zamašek)
 
 }
 
-//TO SO OVIREE       //min:  x     y    z    max:  x   y   z
+//TO SO OVIREE       //min:  x     y    z    max:  x   y   z         -nevidne škatle<""
 cellBox("CellFloor",   -2.10, 0.00, -0.20,    2.36, 0.20, 2.30);
 cellBox("CellCeiling", -2.10, 2.87, -0.20,    2.36, 3.20, 2.30);
-cellBox("WallBack",    -2.10, 0.00, -0.30,    2.36, 3.07, 0.02);
+//cellBox("WallBack",    -2.10, 0.00, -0.30,    2.36, 3.07, 0.02);  //To mormo razdelit na 4 colliderje da mamo luknjo za rov...
+cellBox("WallBackLeft",   -2.10, 0.00, -0.30,     0.50, 3.07, 0.02);   // levo od luknje
+cellBox("WallBackRight",   1.30, 0.00, -0.30,     2.36, 3.07, 0.02);   // desno od luknje
+cellBox("WallBackTop",     0.50, 1.20, -0.30,     1.30, 3.07, 0.02);   // nad luknjo
+const holePlug = cellBox("HolePlug", 0.50, 0.20, -0.30, 1.30, 1.20, 0.02);   // zamašek (odstranimo po kopanju)
 cellBox("WallLeft",    -2.40, 0.00, -0.30,   -1.90, 3.07, 2.30);
 cellBox("WallRight",    2.16, 0.00, -0.30,    2.60, 3.07, 2.30);
 cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
-//će je potrebno se tukis to pomožno funkcijo dodajo nove ovire... 
+//će je potrebno se tuki s to pomožno funkcijo dodajo nove ovire... 
 //cellBox("TestStrop", 0.3, 1.2, 1.0,   1.3, 1.4, 1.8);   // ZAČASNO: nizek strop sredi celice
+//wall("TestKocka", 0.3, 0.2, 1.0,   0.8, 0.7, 1.5); 
+
+// --------------------------------------------------------------------------
+// Rov (za zadnjo steno celice)
+//                
+wall("TunnelFloor",      0.3, 0.0, -4.0,          1.5, 0.2,  0.02);   // tla
+wall("TunnelLeft",       0.3, 0.2, -4.0,          0.5, 1.2,  0.02);   // leva stena
+wall("TunnelRight",      1.3, 0.2, -4.0,          1.5, 1.2,  0.02);   // desna stena
+wall("TunnelCeiling",    0.3, 1.2, -4.0,          1.5, 1.4, -0.30);   // strop
+wall("TunnelEnd",        0.3, 0.2, -4.2,          1.5, 1.2, -4.00);   // ZAČASNO: konec rova
+
 
 
 const SHOW_COLLIDERS = false;
@@ -170,6 +226,17 @@ if (SHOW_COLLIDERS) {
         collider.addComponent(debugMesh);
     }
 }
+
+// --------------------------------
+// RAZPOKA
+// ----------------------
+const blackImage = await createTempTexture(vec4.fromValues(0.02, 0.02, 0.02, 1))
+const hole = createBox(blackImage, 1)
+hole.name = "Hole"
+const holeTransform = hole.getComponent(Transform)!
+holeTransform.location = vec3.fromValues(0.9, 0.7, 0.03)  //sredina odprtine.. pred steno
+holeTransform.scale = vec3.fromValues(0.04, 0.05, 0.005)  //zlo majhna na začetku
+scene.addEntity(hole)
 
 
 // ---------------------------------------------------------------------------
@@ -214,7 +281,7 @@ controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note);  // ko smo nardil spoon ali note dodamo sem
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------

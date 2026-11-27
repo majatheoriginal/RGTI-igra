@@ -13,6 +13,7 @@ export class Game {
     private spoon: Entity;
     private note: Entity;   //Game si mora zapomniti listek (da ve, kje je)
     private noteText: HTMLElement;  //in HTML element z besedilom (da ga lahko pokaže ali skrije)
+    
 
     spoonPickup = false;   // ali igralec drži žlico
     noteRead = false;           // ali je igralec že prebral listek
@@ -22,11 +23,20 @@ export class Game {
     pickupAngle = 0.6;     // kako natančno moramo gledati proti predmetu (kosinus kota)
     readDistance = 0.9;  //kako delč lsitka mroamo biti da ga preberemo
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity) {
+    //za luknjo
+    private hole: Entity
+    private holePlug: Entity    
+    digProgress = 0
+    dug= false      //če je že skopan
+    digTime =4;     //kolk dolgo naj koplje
+
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
         this.note = note; //še sem raimo dodat note
+        this.hole = hole;
+        this.holePlug = holePlug
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
         if (!noteText) {                // (bi delalo tudi brez)
@@ -48,14 +58,13 @@ export class Game {
             To dodelimo žlici z =. Setter označi, da je treba matriko ponovno izračunati, zato se žlica res premakne. (to)  */
         }
 
-    // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)
-    update(_dt: number) {
+    // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
+    update(dt: number) {
         // --- POBIRANJE ŽLICE (tipka E) --- //
         if (this.controller.wasPressed("KeyE") && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             this.spoonPickup = true;
             console.log("Spoon picked up!");
         }
-
         // --- ŽLICA V ROKI --- //
         if (this.spoonPickup) {
             this.holdInHand(this.spoon);
@@ -73,7 +82,26 @@ export class Game {
                 this.spoon.getComponent(Transform)!.location = vec3.clone(this.spoonPosition);
             }
         
+        
+        // ----- KOPANJE: če imaš žlico, Drži E in morš gledat v razpoko---- 
+        if( this.spoonPickup && !this.dug && this.controller.keys.has("KeyE") && this.isLookingAt(this.hole, 0.8)){ //E DRŽIŠ
+            this.digProgress += dt / this.digTime  //vsak frame mal anprejduemo
+
+            if (this.digProgress >= 1){
+                this.digProgress =1
+                this.dug = true
+                //zamašek zdej odstranimo iz ovir-- da gremo lahko skozi luknjo
+                this.controller.colliders = this.controller.colliders.filter((c) => c !== this.holePlug);       //to delue kot.. obdrži vsako oviro c ki ni holePlug
+                console.log("Rov skopan!");                     
+            }
+                // luknja raste: od 10 % (razpoka) do 100 % (cela odprtina)
+            const size = 0.1 + 0.9 * this.digProgress;      //ko je progress 0 je size =0.1
+            this.hole.getComponent(Transform)!.scale = vec3.fromValues(0.4 * size, 0.5 * size, 0.005);
     }
+}
+
+
+        
 
 
     /** ZA ŽLICO   + ZDAJ ZA NOTE

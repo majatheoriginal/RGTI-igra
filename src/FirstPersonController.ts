@@ -146,7 +146,8 @@ export class FirstPersonController {
             this.velocity[1] = 0;
             this.onGround = true;
         }
-
+ 
+        
         // TRKI z ovirami
         const body = this.getBodyAABB();
         for (const collider of this.colliders) {
