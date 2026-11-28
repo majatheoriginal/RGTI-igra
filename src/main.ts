@@ -201,7 +201,7 @@ cellBox("WallBackTop",     0.50, 1.20, -0.30,     1.30, 3.07, 0.02);   // nad lu
 const holePlug = cellBox("HolePlug", 0.50, 0.20, -0.30, 1.30, 1.20, 0.02);   // zamašek (odstranimo po kopanju)
 cellBox("WallLeft",    -2.40, 0.00, -0.30,   -1.90, 3.07, 2.30);
 cellBox("WallRight",    2.16, 0.00, -0.30,    2.60, 3.07, 2.30);
-//cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);
+cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);  //ce hocs, testirat rn da se zaletis v policaja resetira zakomentiras tole 
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 //će je potrebno se tuki s to pomožno funkcijo dodajo nove ovire... 
