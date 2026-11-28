@@ -268,6 +268,17 @@ keyTransform.scale = vec3.fromValues(0.06, 0.02, 0.03)                 // ~12 ×
 scene.addEntity(key)
 
 // --------------------------------
+// KONEC 
+// ----------------------------
+const endImage = await createTempTexture(vec4.fromValues(1, 0.8, 0.2, 1))
+const end = createBox(endImage, 1)
+end.name = "Key"
+const endTransform =  end.getComponent(Transform)!
+endTransform.location = vec3.fromValues(5.8, 1.2, 3.45)   //stena
+endTransform.scale = vec3.fromValues(0.1, 1.2, 0.6) 
+scene.addEntity(end)
+
+// --------------------------------
 // Dva policaja
 // ----------------------------
 const guardImage = await createTempTexture(vec4.fromValues(0.1, 0.2, 0.7, 1))   // modra
@@ -313,11 +324,21 @@ scene.addEntity(playerCamera);
 
 // WASD + miška
 const controller = new FirstPersonController(playerCamera, canvas);
+
 controller.feet = vec3.fromValues(0.8 * s, 0.2 * s, 1.4 * s);   // stojimo na tleh celice
 controller.colliders = scene.getEntitiesByComponent(Collider);
 camTransform.location = controller.eye;  // da kamero na lokacijo oči od igralca
 controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
 controller.update(0) //rešetke za naslovom..
+
+
+
+//  TEST ------ testiranje za konec - postavitev igralca na konec hodnika
+/* 
+controller.feet = vec3.fromValues(4.8, 0, 3.45)    // ZAČASNO: v hodniku, blizu izhoda
+controller.yaw = -Math.PI / 2                     // ZAČASNO: gledaš proti izhodu 
+*/
+
 
 // -------------------------------------
 // uporabniški vmesnik - HUD
@@ -346,7 +367,7 @@ document.addEventListener("pointerlockchange", () => {  //pointerlockchange se s
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor, end);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------

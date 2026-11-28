@@ -38,7 +38,7 @@ export class Game {
     //policaji
     private guards: Entity[]
     private time = 0              // pretečen čas (za premikanje)
-    guardSpeed = 0.5             // kako hitro hodita
+    guardSpeed = 0.8            // kako hitro hodita
     guardRange = 5             // kako daleč gresta levo/desno od sredine
     caught = false                // kdr se ga dotaknemo
 
@@ -46,10 +46,18 @@ export class Game {
     private cellDoor : Entity
     cellOpen = false
 
+    //konec igre
+    private end:Entity;
+    won = false;
+
+    //promt za konec igre
+    private endEl:HTMLElement;
+    //promt za papir
     private promptEl: HTMLElement;
+    //promt za objective
     private objectiveEl: HTMLElement;
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity) {
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity, end:Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
@@ -59,6 +67,7 @@ export class Game {
         this.key = key
         this.guards = [guard1, guard2]
         this.cellDoor = cellDoor
+        this.end = end;
         
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
@@ -79,6 +88,15 @@ export class Game {
         }
         this.objectiveEl = objectiveEl;
 
+        const endEl = document.getElementById("end-screen");
+        if (!endEl) {
+            throw Error("Element #end-screen ne obstaja v index.html!");
+        }
+        this.endEl = endEl;
+        this.endEl.addEventListener("click", () => location.reload());
+        
+
+
 
         const spoonTransform = this.spoon.getComponent(Transform)!
         this.spoonPosition= vec3.clone(spoonTransform.location);   // zapomnimo si pravo mesto kejr je
@@ -96,7 +114,11 @@ export class Game {
 
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
     update(dt: number) {
-            let prompt: string | null = null;   // : ta sličica še nima poziva
+        //--- ce si zmagu
+        if (this.won) return;
+        //----
+
+        let prompt: string | null = null;   // : ta sličica še nima poziva
 
         // -- EXHAUSTED PROMPT -----
         if (!prompt && this.controller.exhausted) {
@@ -210,6 +232,20 @@ export class Game {
         this.cellOpen = true;
         this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // isto ku za holeplug
         console.log("odprta vrata");
+    }
+
+    // --- ko se tknes enda -> zmagu igro ---
+    if (!this.won) { //ce nisi se zmagu 
+        const player = this.controller.getBodyAABB()
+         
+        if (aabbIntersection(player, getAABB(this.end))) {
+            this.won = true;
+            this.endEl.style.display = "flex" ;        // zmagu igro screen pokaze
+            this.promptEl.style.display = "none" ;
+            this.objectiveEl.style.display = "none" ;
+            document.exitPointerLock();
+        }
+        
     }
     
     
