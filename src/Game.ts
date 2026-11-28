@@ -169,14 +169,14 @@ export class Game {
 
     // --- policaji premikanje ---
     this.time += dt //cas premikanje
-    for (let i = 0; i < this.guards.length; i++) {
-        const t = this.guards[i].getComponent(Transform)!
-        const phase = i * Math.PI                                    // drugi gre v nasprotno smer
-        const x = 0.13 + this.guardRange * Math.sin(this.time * this.guardSpeed + phase)
+    for (let i = 0; i < this.guards.length; i++) { //za usakega policaja (1 in 2 )
+        const t = this.guards[i].getComponent(Transform)! //dodan !, da ne daje napake kr tranfom indeed obstaja
+        const phase = i * Math.PI   // drugi gre v nasprotno smer kr sta 0 in 1
+        const x = 0.13 + this.guardRange * Math.sin(this.time * this.guardSpeed + phase) //notr kako hitro (cas * hitrost ), sin gre od -1 do 1, to pole raztegnemo da gre do guard rande in dodamo konstanto 0.13, da ne gre od 0
         t.location = vec3.fromValues(x, t.location[1], t.location[2])   // prek setterja!
     }
 
-    // --- DOTIK S POLICAJEM -> konec igre ---
+    // --- ko se tknes policaju -> konec igre ---
     if (!this.caught) { //ce te niso se dobili 
         const player = this.controller.getBodyAABB()
         for (const guard of this.guards) {
