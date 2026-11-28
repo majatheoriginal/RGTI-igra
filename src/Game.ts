@@ -98,6 +98,11 @@ export class Game {
     update(dt: number) {
             let prompt: string | null = null;   // : ta sličica še nima poziva
 
+        // -- EXHAUSTED PROMPT -----
+        if (!prompt && this.controller.exhausted) {
+            prompt = "Izčrpan si ...";
+        }
+
         if (!this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             prompt = "[E] Poberi";
         }

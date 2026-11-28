@@ -4,7 +4,7 @@ import type { Entity } from "./Entity.ts";
 import { aabbIntersection, getAABB, resolveAABB, type AABB } from "./Collision.ts";
 
 /**
- * Prvoosebni igralec: miška (gledanje), WASD (hoja), Space (skok), Shift (počep).
+ * Prvoosebni igralec: miška (gledanje), WASD (hoja), Space (skok), C (počep), shift (šprint).
  * Igralec ima telo  ki stoji na `feet`. Kamera je na višini oči
  */
 export class FirstPersonController {
@@ -27,6 +27,14 @@ export class FirstPersonController {
     standHeight = 1.6
     crouchBodyHeight = 0.9  //za trtke v počepu!!
     crouching=false;
+
+    // sprint
+    sprintSpeed = 3.5;
+    
+    maxStamina = 3;          // koliko sekund lahko šprintaš
+    stamina = 3;             // trenutna stamina
+    staminaRegen = 0.4;        // koliko se napolni na sekundo
+    exhausted = false;
 
     colliders: Entity[] = [];   // ovire: stene, rešetke, postelja ...
 
@@ -99,7 +107,7 @@ export class FirstPersonController {
         }
 
         // POČEP: gladko spreminjamo višino TELESA IN OČI
-        const wantsCrouch = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+        const wantsCrouch = this.keys.has("KeyC");
         if(wantsCrouch){
             this.crouching=true
         }else if (this.crouching && this.canStandUp()){  //vstanem le če je nad nam prostor in lahko...
@@ -115,6 +123,31 @@ export class FirstPersonController {
         }
         this.eyeHeight += (targetHeight - this.eyeHeight) * Math.min(dt * 8, 1);  
 
+        // ŠPRINT : shift in stamina
+        const wantsSprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+        const moving = vec3.length(direction) > 0;
+        const sprinting = wantsSprint && !this.crouching && moving && this.stamina > 0 && !this.exhausted;
+        
+        if (sprinting) {
+        this.stamina -= dt;   // porabljamo preko casa
+        } else {
+            this.stamina += this.staminaRegen * dt    // polnimo s casom
+        }
+        this.stamina = Math.max(0, Math.min(this.maxStamina, this.stamina));   // ostane med 0 in max
+        if (this.stamina <= 0) {
+            this.exhausted = true;          // porabili smo vse
+        } else if (this.stamina >= 1) {
+            this.exhausted = false;         // dovolj odpočiti, spet lahko šprintamo
+        }
+
+        const speed = sprinting ? this.sprintSpeed : this.moveSpeed; //ce crouncha more bit movespeed
+        this.velocity[0] = direction[0] * speed;
+        this.velocity[2] = direction[2] * speed;
+        
+
+        
+
+
         // zasuk: najprej yaw okoli Y, nato pitch okoli X
         const qYaw = quat.setAxisAngle(quat.create(), [0, 1, 0], this.yaw);
         const qPitch = quat.setAxisAngle(quat.create(), [1, 0, 0], this.pitch);
@@ -122,11 +155,6 @@ export class FirstPersonController {
         this.transform.location = this.eye;
         this.transform.rotation = quat.multiply(quat.create(), qYaw, qPitch);
 
-
-
-        // hitrost (os Y kaže navzgor!)
-        this.velocity[0] = direction[0] * this.moveSpeed;
-        this.velocity[2] = direction[2] * this.moveSpeed;
 
         // SKOK: le, če stojimo na tleh
         if (this.keys.has("Space") && this.onGround &&!this.crouching) {
