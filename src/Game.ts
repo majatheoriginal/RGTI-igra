@@ -2,6 +2,7 @@ import { quat, vec3 } from "gl-matrix";
 import { Transform } from "./components/Transform.ts";
 import type { Entity } from "./Entity.ts";
 import type { FirstPersonController } from "./FirstPersonController.ts";
+import { aabbIntersection, getAABB } from "./Collision.ts";
 
 /**
  * Logika igre: interakcije igralca s predmeti (žlica, kasneje ključ, vrata ...).
@@ -30,13 +31,21 @@ export class Game {
     dug= false      //če je že skopan
     digTime =4;     //kolk dolgo naj koplje
 
+    // za kljuc 
     private key: Entity
     keyPickup = false //ce je ze al ni pobrau ključ
+
+    //policaji
+    private guards: Entity[]
+    private time = 0              // pretečen čas (za premikanje)
+    guardSpeed = 0.5             // kako hitro hodita
+    guardRange = 3.5              // kako daleč gresta levo/desno od sredine
+    caught = false                // kdr se ga dotaknemo
 
     private promptEl: HTMLElement;
     private objectiveEl: HTMLElement;
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity) {
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
@@ -44,6 +53,7 @@ export class Game {
         this.hole = hole;
         this.holePlug = holePlug
         this.key = key
+        this.guards = [guard1, guard2]
         
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
@@ -147,7 +157,7 @@ export class Game {
         console.log("Key picked up!")
     }
     // -- KLJUČ V ROKI --
-    if (this.keyPickup) {
+    if (this.keyPickup) { //v roki
         this.holdInHand(this.key)
     }
     // --- POZIV: enkrat zapišemo v HTML ---        
@@ -156,7 +166,27 @@ export class Game {
             this.promptEl.style.display = "block";
         } else {
             this.promptEl.style.display = "none";
+
+    // --- policaji premikanje ---
+    this.time += dt //cas premikanje
+    for (let i = 0; i < this.guards.length; i++) {
+        const t = this.guards[i].getComponent(Transform)!
+        const phase = i * Math.PI                                    // drugi gre v nasprotno smer
+        const x = 0.13 + this.guardRange * Math.sin(this.time * this.guardSpeed + phase)
+        t.location = vec3.fromValues(x, t.location[1], t.location[2])   // prek setterja!
+    }
+
+    // --- DOTIK S POLICAJEM -> konec igre ---
+    if (!this.caught) { //ce te niso se dobili 
+        const player = this.controller.getBodyAABB()
+        for (const guard of this.guards) {
+            if (aabbIntersection(player, getAABB(guard))) {
+                this.caught = true
+                location.reload()          // ponovno naloži igro = vse od začetka
+            }
         }
+    }
+}
 
 
 }

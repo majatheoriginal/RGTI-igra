@@ -201,7 +201,7 @@ cellBox("WallBackTop",     0.50, 1.20, -0.30,     1.30, 3.07, 0.02);   // nad lu
 const holePlug = cellBox("HolePlug", 0.50, 0.20, -0.30, 1.30, 1.20, 0.02);   // zamašek (odstranimo po kopanju)
 cellBox("WallLeft",    -2.40, 0.00, -0.30,   -1.90, 3.07, 2.30);
 cellBox("WallRight",    2.16, 0.00, -0.30,    2.60, 3.07, 2.30);
-cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);
+//cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 //će je potrebno se tuki s to pomožno funkcijo dodajo nove ovire... 
@@ -249,6 +249,22 @@ keyTransform.location = vec3.fromValues(0.9, 0.22, -3.5)   // v rovu
 keyTransform.scale = vec3.fromValues(0.06, 0.02, 0.03)                 // ~12 × 4 × 6 cm
 scene.addEntity(key)
 
+// --------------------------------
+// Dva policaja
+// ----------------------------
+const guardImage = await createTempTexture(vec4.fromValues(0.1, 0.2, 0.7, 1))   // modra
+
+const guard1 = createBox(guardImage, 1)
+guard1.name = "Guard1"
+guard1.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 2.9)
+guard1.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)     // 0.5 × 1.6 × 0.5
+scene.addEntity(guard1)
+
+const guard2 = createBox(guardImage, 1)
+guard2.name = "Guard2"
+guard2.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 3.9)
+guard2.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)
+scene.addEntity(guard2)
 
 // ---------------------------------------------------------------------------
 // Luč
@@ -312,7 +328,7 @@ document.addEventListener("pointerlockchange", () => {  //pointerlockchange se s
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------
