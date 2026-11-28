@@ -201,7 +201,12 @@ cellBox("WallBackTop",     0.50, 1.20, -0.30,     1.30, 3.07, 0.02);   // nad lu
 const holePlug = cellBox("HolePlug", 0.50, 0.20, -0.30, 1.30, 1.20, 0.02);   // zamašek (odstranimo po kopanju)
 cellBox("WallLeft",    -2.40, 0.00, -0.30,   -1.90, 3.07, 2.30);
 cellBox("WallRight",    2.16, 0.00, -0.30,    2.60, 3.07, 2.30);
-cellBox("Bars",        -2.10, 0.00,  1.96,    2.36, 3.07, 2.30);  //ce hocs, testirat rn da se zaletis v policaja resetira zakomentiras tole 
+
+// celica //ce hocs, testirat rn da se zaletis v policaja resetira zakomentiras tole 
+cellBox("BarsLeft",          -2.10, 0.00, 1.96,    -1.95, 3.07, 2.30);   // ozek kos levo od vrat
+const cellDoor = cellBox("CellDoor", -1.95, 0.00, 1.96,    -0.80, 3.07, 2.30);   // vrata (odstranimo s ključem)
+cellBox("BarsRight",         -0.80, 0.00, 1.96,     2.36, 3.07, 2.30);   // ostale rešetke
+
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 //će je potrebno se tuki s to pomožno funkcijo dodajo nove ovire... 
@@ -316,7 +321,7 @@ document.addEventListener("pointerlockchange", () => {  //pointerlockchange se s
     if(document.pointerLockElement === canvas){ //pove ker element ma zaklenjeno miško .. in če je to vanca se je začela igra
         titleScreen.style.display = "none";     //skrje element
         started = true;
-        objectiveEl.textContent = "Pobegni iz celice";
+        objectiveEl.textContent = "Naloga : Pobegni iz celice";
         objectiveEl.style.display = "block";
     }
 })
@@ -328,7 +333,7 @@ document.addEventListener("pointerlockchange", () => {  //pointerlockchange se s
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------

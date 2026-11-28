@@ -42,10 +42,14 @@ export class Game {
     guardRange = 3.5              // kako daleč gresta levo/desno od sredine
     caught = false                // kdr se ga dotaknemo
 
+    //vrata 
+    private cellDoor : Entity
+    cellOpen = false
+
     private promptEl: HTMLElement;
     private objectiveEl: HTMLElement;
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity) {
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
@@ -54,6 +58,7 @@ export class Game {
         this.holePlug = holePlug
         this.key = key
         this.guards = [guard1, guard2]
+        this.cellDoor = cellDoor
         
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
@@ -132,7 +137,7 @@ export class Game {
                 this.digProgress =1
                 this.dug = true
                 //zamašek zdej odstranimo iz ovir-- da gremo lahko skozi luknjo
-                this.controller.colliders = this.controller.colliders.filter((c) => c !== this.holePlug);       //to delue kot.. obdrži vsako oviro c ki ni holePlug
+                this.controller.colliders = this.controller.colliders.filter((c) => c !== this.holePlug);  // //to delue kot.. obdrži vsako oviro c ki ni holePlug
                 console.log("Rov skopan!");
 
                 this.spoonPickup  = false
@@ -154,25 +159,33 @@ export class Game {
     // --- POBIRANJE KLJUČA (tipka E) ---
     if (this.controller.wasPressed("KeyE") && !this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
         this.keyPickup = true
-        console.log("Key picked up!")
+        //console.log("Key picked up!")
     }
     // -- KLJUČ V ROKI --
     if (this.keyPickup) { //v roki
         this.holdInHand(this.key)
     }
+    // ----- CELL DOOR prompt -----
+    if (this.keyPickup && this.isLookingAt(this.cellDoor, this.pickupDistance) && !this.cellOpen){
+        prompt = "[E] odpri";
+    }
+
+    
+
+
     // --- POZIV: enkrat zapišemo v HTML ---        
         if (prompt) {                       // če kdo nastavi besedilo ga pokaži, če ne pa skriji
             this.promptEl.textContent = prompt;
             this.promptEl.style.display = "block";
         } else {
             this.promptEl.style.display = "none";
-
+        }
     // --- policaji premikanje ---
     this.time += dt //cas premikanje
     for (let i = 0; i < this.guards.length; i++) { //za usakega policaja (1 in 2 )
         const t = this.guards[i].getComponent(Transform)! //dodan !, da ne daje napake kr tranfom indeed obstaja
         const phase = i * Math.PI   // drugi gre v nasprotno smer kr sta 0 in 1
-        const x = 0.13 + this.guardRange * Math.sin(this.time * this.guardSpeed + phase) //notr kako hitro (cas * hitrost ), sin gre od -1 do 1, to pole raztegnemo da gre do guard rande in dodamo konstanto 0.13, da ne gre od 0
+        const x = this.guardRange * Math.sin(this.time * this.guardSpeed + phase) //notr kako hitro (cas * hitrost ), sin gre od -1 do 1, to pole raztegnemo da gre do guard rande
         t.location = vec3.fromValues(x, t.location[1], t.location[2])   // prek setterja!
     }
 
@@ -186,9 +199,16 @@ export class Game {
             }
         }
     }
-}
 
-
+    // ---- ODPIRANJE VRAT
+    if (this.keyPickup && this.isLookingAt(this.cellDoor, this.pickupDistance) && !this.cellOpen && this.controller.wasPressed("KeyE")){
+        this.cellOpen = true;
+        this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // //to delue kot.. obdrži vsako oviro c ki ni holePlug
+        console.log("odprta vrata");
+        
+    }
+    
+    
 }
 
 
