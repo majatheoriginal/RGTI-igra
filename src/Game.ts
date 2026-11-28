@@ -39,7 +39,7 @@ export class Game {
     private guards: Entity[]
     private time = 0              // pretečen čas (za premikanje)
     guardSpeed = 0.5             // kako hitro hodita
-    guardRange = 3.5              // kako daleč gresta levo/desno od sredine
+    guardRange = 5             // kako daleč gresta levo/desno od sredine
     caught = false                // kdr se ga dotaknemo
 
     //vrata 
@@ -165,7 +165,7 @@ export class Game {
     if (this.keyPickup) { //v roki
         this.holdInHand(this.key)
     }
-    // ----- CELL DOOR prompt -----
+    // ----- NAPIS CELL DOOR -----
     if (this.keyPickup && this.isLookingAt(this.cellDoor, this.pickupDistance) && !this.cellOpen){
         prompt = "[E] odpri";
     }
@@ -200,12 +200,11 @@ export class Game {
         }
     }
 
-    // ---- ODPIRANJE VRAT
+    // ---- ODPIRANJE VRAT 
     if (this.keyPickup && this.isLookingAt(this.cellDoor, this.pickupDistance) && !this.cellOpen && this.controller.wasPressed("KeyE")){
         this.cellOpen = true;
-        this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // //to delue kot.. obdrži vsako oviro c ki ni holePlug
+        this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // isto ku za holeplug
         console.log("odprta vrata");
-        
     }
     
     

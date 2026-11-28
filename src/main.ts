@@ -157,20 +157,25 @@ spoonTransform.scale = vec3.fromValues(0.1, 0.1, 0.1);   // velikost
 // Ovire (nevidne škatle za zaznavanje trkov)
 // ---------------------------------------------------------------------------
 
+//teksture
 const stoneImage = await fetch("data/textures/stonewall.jpg")
     .then(response => response.blob())
     .then(blob => createImageBitmap(blob));
+
+const coridorTexture  = await createTempTexture(vec4.fromValues(0.6, 0.6, 0.55, 1));
+
 
 //vidna sten Z OVIRO... podana z najmanjšim in anjvečjim ogliščem tako kto cellBox..  -- zelo podobno kot cellBox le da ta stena mora bibiti vidna
 
 // VIDNA stena z oviro: enako kot cellBox, le da dobi še mrežo (Mesh), zato jo vidimo.
 // Tu NI množenja s s, ker rov in soba nista del modela celice.
-function wall(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number) {
+// TEXTURE :  funkcija uporabljena za drugo in ce noce da je stonimage uporabis drug texture
+function wall(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number, texture: ImageBitmap = stoneImage) {
     const center = vec3.fromValues((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);     // sredina med robovoma
     const halfSize = vec3.fromValues((maxX - minX) / 2, (maxY - minY) / 2, (maxZ - minZ) / 2);   // polovica širine
 
     const entity = createCollider(name, center, halfSize);      // nevidna ovira (kot pri cellBox)
-    const box = createBox(stoneImage, 2);    // 1. naredimo celo kamnito kocko (entiteto)
+    const box = createBox(texture, 2);    // 1. naredimo celo kamnito kocko (entiteto)
     const mesh = box.getComponent(Mesh)!;    // 2. iz nje vzamemo SAMO komponento Mesh
     entity.addComponent(mesh);               /// oviri dodamo mrežo -> postane vidna
 
@@ -212,6 +217,14 @@ cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 //će je potrebno se tuki s to pomožno funkcijo dodajo nove ovire... 
 //cellBox("TestStrop", 0.3, 1.2, 1.0,   1.3, 1.4, 1.8);   // ZAČASNO: nizek strop sredi celice
 //wall("TestKocka", 0.3, 0.2, 1.0,   0.8, 0.7, 1.5); 
+
+// ---------------------------------
+// Hodnik 
+//
+wall("CorridorBack",  -6.0, 0.0, 4.6,     6.0, 3.07, 4.8, coridorTexture);   // stena za policajema
+wall("CorridorLeft",  -6.2, 0.0, 2.3,    -6.0, 3.07, 4.8, coridorTexture);   // levi konec hodnika
+wall("CorridorRight",  6.0, 0.0, 2.3,     6.2, 3.07, 4.8, coridorTexture);   // desni konec hodnika
+wall("CorridorCeiling",  -6.2, 3.07, 2.3,     6.2, 3.27, 4.8, coridorTexture);   // strop hodnika
 
 // --------------------------------------------------------------------------
 // Rov (za zadnjo steno celice)
