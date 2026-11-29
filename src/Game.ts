@@ -45,11 +45,14 @@ export class Game {
     //vrata 
     private cellDoor : Entity
     cellOpen = false
+    private doorModel: Entity  // to so rešetke.. iz blenderja model...
+    private doorStart: vec3  //kje so ko so zaprta
+    doorSlide = 0 //0 je zaprta..
 
     private promptEl: HTMLElement;
     private objectiveEl: HTMLElement;
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity) {
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity, doorModel: Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
@@ -59,6 +62,8 @@ export class Game {
         this.key = key
         this.guards = [guard1, guard2]
         this.cellDoor = cellDoor
+        this.doorModel = doorModel
+        this.doorStart = vec3.clone(doorModel.getComponent(Transform)!.location)   // zapomnimo si, kje so vrata, ko so zaprta
         
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
@@ -180,6 +185,7 @@ export class Game {
         } else {
             this.promptEl.style.display = "none";
         }
+
     // --- policaji premikanje ---
     this.time += dt //cas premikanje
     for (let i = 0; i < this.guards.length; i++) { //za usakega policaja (1 in 2 )
@@ -206,6 +212,16 @@ export class Game {
         this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // isto ku za holeplug
         console.log("odprta vrata");
     }
+    // ---- DRSENJE VRAT: ko so odklenjena, se v 1.5 s odpeljejo vstran
+    if (this.cellOpen && this.doorSlide < 1) {
+        this.doorSlide += dt / 1.5          // vsak frame malo naprej
+        if (this.doorSlide > 1) this.doorSlide = 1
+
+        const position = vec3.clone(this.doorStart)     // začnemo pri zaprtih vratih
+        position[0] += 19 * this.doorSlide             // in jih premaknemo po osi x
+        this.doorModel.getComponent(Transform)!.location = position   // prek setterja!
+    }
+
     
     
 }

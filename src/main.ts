@@ -340,19 +340,35 @@ document.addEventListener("pointerlockchange", () => {  //pointerlockchange se s
 })
 
 
+// -------------
+//VRATA
+// ----
+const doorModel = scene.getEntityByName("Door")!;   // model vrat iz Blenderja (to vidimo), cellDoor pa je nevidna ovira
+
 
 
 // ---------------------------------------------------------------------------
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor, doorModel);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------
 // Medpomnilniki in cevovodi (vse entitete morajo obstajati že pred tem!)
 // ---------------------------------------------------------------------------
 
+// 16-bitne indekse pretvorimo v 32-bitne (WebGPU zahteva večkratnik 4 bajtov)
+for (const entity of scene.getEntitiesByComponent(Mesh)) {
+  const mesh = entity.getComponent(Mesh)!;
+  for (const primitives of mesh.primitives.values()) {
+    for (const p of primitives) {
+      if (p.indices instanceof Uint16Array) {
+        p.indices = new Uint32Array(p.indices);
+      }
+    }
+  }
+}
 createBuffers(renderState, scene);
 await prepareRendering(renderState, scene);
 computeTransforms(scene);   // da imajo ovire pravilne matrike že v prvi sličici
