@@ -284,9 +284,29 @@ guard2.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 3.9)
 guard2.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)
 scene.addEntity(guard2)
 
-// ---------------------------------------------------------------------------
+
+// --------------------------------
+// KONEC 
+// ----------------------------
+const endImage = await createTempTexture(vec4.fromValues(1, 0.8, 0.2, 1))
+const end = createBox(endImage, 1)
+end.name = "Key"
+const endTransform =  end.getComponent(Transform)!
+endTransform.location = vec3.fromValues(5.8, 1.2, 3.45)   //stena
+endTransform.scale = vec3.fromValues(0.1, 1.2, 0.6) 
+scene.addEntity(end)
+
+//  TEST ------ testiranje za konec - postavitev igralca na konec hodnika
+/* 
+controller.feet = vec3.fromValues(4.8, 0, 3.45)    // ZAČASNO: v hodniku, blizu izhoda
+controller.yaw = -Math.PI / 2                     // ZAČASNO: gledaš proti izhodu 
+*/
+
+
+
+// ----------------------------------------------
 // Luč
-// ---------------------------------------------------------------------------
+// --------------------------------------------
 
 const lamp = new Entity();
 lamp.name = "Lamp";
@@ -351,7 +371,7 @@ const doorModel = scene.getEntityByName("Door")!;   // model vrat iz Blenderja (
 // Logika igre
 // ---------------------------------------------------------------------------
 
-const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor, doorModel);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
+const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor, doorModel, end);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
 
 // ---------------------------------------------------------------------------

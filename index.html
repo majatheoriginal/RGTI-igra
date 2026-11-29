@@ -85,7 +85,7 @@
         }
       
         #objective {
-          position: fixed; top:2.5rem; left:1,5rem;
+          position: fixed; top:2.5rem; left:1.5rem;
           display : none;
            background: rgba(0, 0, 0, 0.75);
           color: #e8e2d0;
@@ -99,6 +99,51 @@
           font-family: "Courier New", monospace;
           border-left: 3px solid #b33a2e
         }
+           #end-screen {
+          position: fixed;
+          inset: 0;
+          display: none;
+          flex-direction: column;   /* elementi drug pod drugim */
+          justify-content: center;  /* navpično na sredino */
+          align-items: center;      /* vodoravno na sredino */
+          gap: 1rem;                /* razmik med elementi */
+          background: rgba(0, 0, 0, 0.75);
+          color: #e8e2d0;
+          font-family: "Courier New", monospace;
+          text-align: center;
+        }
+        #controls {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.6rem 1rem;
+  background: rgba(0, 0, 0, 0.75);
+  color: #e8e2d0;
+  font-family: "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.8;
+  border-right: 3px solid #b33a2e;
+  pointer-events: none;
+  user-select: none;
+}
+
+.controls-title {
+  color: #b33a2e;
+  font-weight: bold;
+  letter-spacing: 0.2em;
+  margin-bottom: 0.3rem;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 0.3em;
+  margin-right: 0.2em;
+  border: 1px solid #e8e2d0;
+  border-radius: 3px;
+  text-align: center;
+  font-family: inherit;
+}
 
     </style>
   </head>
@@ -106,6 +151,13 @@
     <canvas id="canvas"></canvas>
     <div id="noteText">Če to bereš, išči pod umivalnikom ...</div>
     <div id="crosshair">+</div>
+    <div id="controls">
+    <div class="controls-title">KONTROLE</div>
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> premikanje</div>
+    <div><kbd>Shift</kbd> šprint</div>
+    <div><kbd>E</kbd> interakcija</div>
+    <div><kbd>C</kbd> počep</div>
+  </div>
     <div id="title-screen">
     <div class="stamp">CELICA 13</div>
     <h1>PRISON ESCAPE</h1>
@@ -114,6 +166,12 @@
 
     <div id="objective"></div>
     <div id="prompt"></div>
+
+    <div id="end-screen">
+    <div class="stamp">CELICA 13</div>
+    <h1>Zmagal si igro!</h1>
+    <p class="intro">Zdaj lahko greš domov. Resno razmišljaš, da bi tožil zapor, ampak tvoj edini dokaz je "jaz sem bil samo tam" in pa račun za 14 piv.</p>
+    <p class="blink">[ klikni za ponovni poskus ]</p></div>
 
     
     <script type="importmap">

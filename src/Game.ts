@@ -38,7 +38,7 @@ export class Game {
     //policaji
     private guards: Entity[]
     private time = 0              // pretečen čas (za premikanje)
-    guardSpeed = 0.5             // kako hitro hodita
+    guardSpeed = 0.8            // kako hitro hodita
     guardRange = 5             // kako daleč gresta levo/desno od sredine
     caught = false                // kdr se ga dotaknemo
 
@@ -49,10 +49,19 @@ export class Game {
     private doorStart: vec3  //kje so ko so zaprta
     doorSlide = 0 //0 je zaprta..
 
+    //konec igre
+    private end:Entity;
+    won = false;
+
+    //promt za konec igre
+    private endEl:HTMLElement;
+    //promt za papir
     private promptEl: HTMLElement;
+    //promt za objective
     private objectiveEl: HTMLElement;
 
-    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity, doorModel: Entity) {
+
+    constructor(controller: FirstPersonController, camera: Entity, spoon: Entity , note: Entity, hole: Entity, holePlug: Entity, key:Entity, guard1:Entity, guard2:Entity, cellDoor:Entity, doorModel: Entity, end: Entity) {
         this.controller = controller;
         this.camera = camera;
         this.spoon = spoon;
@@ -64,6 +73,7 @@ export class Game {
         this.cellDoor = cellDoor
         this.doorModel = doorModel
         this.doorStart = vec3.clone(doorModel.getComponent(Transform)!.location)   // zapomnimo si, kje so vrata, ko so zaprta
+        this.end = end
         
 
         const noteText = document.getElementById("noteText");       //pišče element v htmlju z id="noteText".. da če je kej anorbe nam sporoči error...
@@ -84,6 +94,14 @@ export class Game {
         }
         this.objectiveEl = objectiveEl;
 
+        
+        const endEl = document.getElementById("end-screen");
+        if (!endEl) {
+            throw Error("Element #end-screen ne obstaja v index.html!");
+        }
+        this.endEl = endEl;
+        this.endEl.addEventListener("click", () => location.reload());
+
 
         const spoonTransform = this.spoon.getComponent(Transform)!
         this.spoonPosition= vec3.clone(spoonTransform.location);   // zapomnimo si pravo mesto kejr je
@@ -101,7 +119,16 @@ export class Game {
 
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
     update(dt: number) {
-            let prompt: string | null = null;   // : ta sličica še nima poziva
+              //--- ce si zmagu
+        if (this.won) return;
+        //----
+
+        let prompt: string | null = null;   // : ta sličica še nima poziva
+
+        // -- EXHAUSTED PROMPT -----
+        if (!prompt && this.controller.exhausted) {
+            prompt = "Izčrpan si ...";
+        }
 
         if (!this.dug && this.noteRead && !this.spoonPickup && this.isLookingAt(this.spoon, this.pickupDistance)) {
             prompt = "[E] Poberi";
@@ -133,6 +160,11 @@ export class Game {
             prompt = "[drži E] Koplji";
         } else if (this.spoonPickup && !this.dug) {
             prompt = "Mogoče lahko s tem kaj izkopljem ..."; //če nismo blizu razpoke
+
+
+
+
+            
 }
         // ----- KOPANJE: če imaš žlico, Drži E in morš gledat v razpoko---- 
         if( this.spoonPickup && !this.dug && this.controller.keys.has("KeyE") && this.isLookingAt(this.hole, 0.25)){ //E DRŽIŠ
@@ -159,7 +191,7 @@ export class Game {
 
       // NAPIS ZA KLJUČ 
     if (!this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
-        prompt = "[E] Poberi";
+        prompt = "[E] Poberi ključ";
     }
     // --- POBIRANJE KLJUČA (tipka E) ---
     if (this.controller.wasPressed("KeyE") && !this.keyPickup && this.isLookingAt(this.key, this.pickupDistance)) {
@@ -204,6 +236,20 @@ export class Game {
                 location.reload()          // ponovno naloži igro = vse od začetka
             }
         }
+
+            // --- ko se tknes enda -> zmagu igro ---
+    if (!this.won) { //ce nisi se zmagu 
+        const player = this.controller.getBodyAABB()
+
+        if (aabbIntersection(player, getAABB(this.end))) {
+            this.won = true;
+            this.endEl.style.display = "flex" ;        // zmagu igro screen pokaze
+            this.promptEl.style.display = "none" ;
+            this.objectiveEl.style.display = "none" ;
+            document.exitPointerLock();
+        }
+
+    }
     }
 
     // ---- ODPIRANJE VRAT 

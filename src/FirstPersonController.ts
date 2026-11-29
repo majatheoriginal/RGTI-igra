@@ -34,6 +34,13 @@ export class FirstPersonController {
     private pressed = new Set<string>(); // tipke, pritisnjene v tej sličici
 
     private transform: Transform;
+    // sprint
+    sprintSpeed = 3.5;
+
+    maxStamina = 3;          // koliko sekund lahko šprintaš
+    stamina = 3;             // trenutna stamina
+    staminaRegen = 0.4;        // koliko se napolni na sekundo
+    exhausted = false;
 
     constructor(cameraEntity: Entity, canvas: HTMLCanvasElement) {
         const t = cameraEntity.getComponent(Transform);
@@ -99,7 +106,7 @@ export class FirstPersonController {
         }
 
         // POČEP: gladko spreminjamo višino TELESA IN OČI
-        const wantsCrouch = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+        const wantsCrouch = this.keys.has("KeyC")
         if(wantsCrouch){
             this.crouching=true
         }else if (this.crouching && this.canStandUp()){  //vstanem le če je nad nam prostor in lahko...
@@ -122,11 +129,28 @@ export class FirstPersonController {
         this.transform.location = this.eye;
         this.transform.rotation = quat.multiply(quat.create(), qYaw, qPitch);
 
+         // ŠPRINT : shift in stamina
+        const wantsSprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+        const moving = vec3.length(direction) > 0;
+        const sprinting = wantsSprint && !this.crouching && moving && this.stamina > 0 && !this.exhausted;
+
+        if (sprinting) {
+        this.stamina -= dt;   // porabljamo preko casa
+        } else {
+            this.stamina += this.staminaRegen * dt    // polnimo s casom
+        }
+        this.stamina = Math.max(0, Math.min(this.maxStamina, this.stamina));   // ostane med 0 in max
+        if (this.stamina <= 0) {
+            this.exhausted = true;          // porabili smo vse
+        } else if (this.stamina >= 1) {
+            this.exhausted = false;         // dovolj odpočiti, spet lahko šprintamo
+        }
+
+        const speed = sprinting ? this.sprintSpeed : this.moveSpeed; //ce crouncha more bit movespeed
+        this.velocity[0] = direction[0] * speed;
+        this.velocity[2] = direction[2] * speed;
 
 
-        // hitrost (os Y kaže navzgor!)
-        this.velocity[0] = direction[0] * this.moveSpeed;
-        this.velocity[2] = direction[2] * this.moveSpeed;
 
         // SKOK: le, če stojimo na tleh
         if (this.keys.has("Space") && this.onGround &&!this.crouching) {
