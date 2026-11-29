@@ -3,6 +3,7 @@ import { Transform } from "./components/Transform.ts";
 import type { Entity } from "./Entity.ts";
 import type { FirstPersonController } from "./FirstPersonController.ts";
 import { aabbIntersection, getAABB } from "./Collision.ts";
+// Jail by Poly by Google [CC-BY] (https://creativecommons.org/licenses/by/3.0/) via Poly Pizza (https://poly.pizza/m/bF8mr05ofaY) //
 
 /**
  * Logika igre: interakcije igralca s predmeti (žlica, kasneje ključ, vrata ...).

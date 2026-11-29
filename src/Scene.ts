@@ -1,6 +1,8 @@
 import type { Entity } from "./Entity.ts";
 import type { ComponentConstructor } from "./Utils.ts";
 
+
+
 /** The scene containing all entities. */
 export class Scene {
     private _entities: Entity[] = [];
