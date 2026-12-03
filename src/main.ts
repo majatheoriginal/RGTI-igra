@@ -66,7 +66,7 @@ if (!room) {
 }
 const roomTransform = room.getComponent(Transform)!;
 roomTransform.location = vec3.fromValues(0, 0, 0);
-roomTransform.scale = vec3.fromValues(ROOM_SCALE, ROOM_SCALE, ROOM_SCALE);
+roomTransform.scale = vec3.fromValues(ROOM_SCALE, ROOM_SCALE, ROOM_SCALE); //zmanjsamo na 6 procentu velikost 
 // Model ima zadnjo steno DVAKRAT: notranjo  in zunanjo (z ≈ -0.94). Zunanja bi presekala rov, zato jo odstranimo iz mreže.
 function isOuterBackWall(primitive: Primitive): boolean {   //gre ćez vsa ogjišča.. 
     // oglišča so zapisana po 11 števil: x, y, z, ... -> z je na mestu i + 2
@@ -128,8 +128,8 @@ const noteImage = await fetch("data/note_image.png")
 //const noteImage = await createTempTexture(vec4.fromValues(0.95, 0.92, 0.8, 1));
 // kvadraten listek 0.1 x 0.1 (velikost je neodvisna od celice, zato brez s)
 const note = createPlane(0.10, noteImage, 1, 0);
-note.name = "Note";
-const noteTransform = note.getComponent(Transform)!;
+note.name = "Note"; //crate plane ime nastavi a grond da je logicno damo Note
+const noteTransform = note.getComponent(Transform)!; //get component iz entitete
 // položaj na postelji, izmerjen pri ROOM_SCALE = 0.06 -> pomnožimo s s;
 noteTransform.location = vec3.fromValues(-1.3 * s, 0.65 * s + 0.01, 0.62 * s);
 scene.addEntity(note);
@@ -169,7 +169,7 @@ const coridorTexture  = await createTempTexture(vec4.fromValues(0.6, 0.6, 0.55, 
 
 // VIDNA stena z oviro: enako kot cellBox, le da dobi še mrežo (Mesh), zato jo vidimo.
 // Tu NI množenja s s, ker rov in soba nista del modela celice.
-// TEXTURE :  funkcija uporabljena za drugo in ce noce da je stonimage uporabis drug texture
+// TEXTURE :  Ce noces da je stoneimage uporabis drug texture
 function wall(name: string, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number, texture: ImageBitmap = stoneImage) {
     const center = vec3.fromValues((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);     // sredina med robovoma
     const halfSize = vec3.fromValues((maxX - minX) / 2, (maxY - minY) / 2, (maxZ - minZ) / 2);   // polovica širine
@@ -248,13 +248,13 @@ if (SHOW_COLLIDERS) {
 // --------------------------------
 // RAZPOKA
 // ----------------------
-const blackImage = await createTempTexture(vec4.fromValues(0.02, 0.02, 0.02, 1))
-const hole = createBox(blackImage, 1)
-hole.name = "Hole"
-const holeTransform = hole.getComponent(Transform)!
-holeTransform.location = vec3.fromValues(0.9, 0.7, 0.03)  //sredina odprtine.. pred steno
+const blackImage = await createTempTexture(vec4.fromValues(0.02, 0.02, 0.02, 1))    //nastavimo texture oz color
+const hole = createBox(blackImage, 1)   //klicemo utils createboxkot prej in damo texture in da delamo 1 box
+hole.name = "Hole"  //nastavimo ime utils
+const holeTransform = hole.getComponent(Transform)! //klicemo entuto transforma objekta
+holeTransform.location = vec3.fromValues(0.9, 0.7, 0.03)  //sredina odprtine.. pred steno, nastavimo entiteto
 holeTransform.scale = vec3.fromValues(0.04, 0.05, 0.005)  //zlo majhna na začetku
-scene.addEntity(hole)
+scene.addEntity(hole) //dodamo v enetiete
 
 // --------------------------------
 // KLJUČ

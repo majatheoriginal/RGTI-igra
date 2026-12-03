@@ -120,14 +120,14 @@ export class Game {
 
     // tukaj se koda zažene vsak frame (dt = čas od prejšnjega frama)  
     update(dt: number) {
-              //--- ce si zmagu
+              //--- ce si zmagu se koda ne izvaja
         if (this.won) return;
         //----
 
         let prompt: string | null = null;   // : ta sličica še nima poziva
 
         // -- EXHAUSTED PROMPT -----
-        if (!prompt && this.controller.exhausted) {
+        if (!prompt && this.controller.exhausted) { 
             prompt = "Izčrpan si ...";
         }
 
@@ -245,9 +245,9 @@ export class Game {
         if (aabbIntersection(player, getAABB(this.end))) {
             this.won = true;
             this.endEl.style.display = "flex" ;        // zmagu igro screen pokaze
-            this.promptEl.style.display = "none" ;
-            this.objectiveEl.style.display = "none" ;
-            document.exitPointerLock();
+            this.promptEl.style.display = "none" ;      //odmakne se display of promtu
+            this.objectiveEl.style.display = "none" ;       //gre proc display of objetives
+            document.exitPointerLock();   //miska ni vec lockana in
         }
 
     }
