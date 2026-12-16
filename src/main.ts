@@ -19,6 +19,7 @@ import { Game } from "./Game.ts";
 import { createBox, createCube, createTempTexture } from "./Utils.ts";
 import { createCollider } from "./Collision.ts";
 import { Primitive } from "./data/Primitive.ts";
+import { BasicMaterial } from "./data/Material.ts";
 
 // ---------------------------------------------------------------------------
 // Inicializacija WebGPU
@@ -158,9 +159,13 @@ spoonTransform.scale = vec3.fromValues(0.1, 0.1, 0.1);   // velikost
 // ---------------------------------------------------------------------------
 
 //teksture
-const stoneImage = await fetch("data/textures/stonewall.jpg")
+const stoneImage = await fetch("data/textures/soil.jpg")
     .then(response => response.blob())
     .then(blob => createImageBitmap(blob));
+
+const dirtNormalImage = await fetch("data/textures/soil_normal.jpg")
+.then(response => response.blob())
+.then(blob => createImageBitmap(blob));
 
 const coridorTexture  = await createTempTexture(vec4.fromValues(0.6, 0.6, 0.55, 1));
 
@@ -177,7 +182,12 @@ function wall(name: string, minX: number, minY: number, minZ: number, maxX: numb
     const entity = createCollider(name, center, halfSize);      // nevidna ovira (kot pri cellBox)
     const box = createBox(texture, 2);    // 1. naredimo celo kamnito kocko (entiteto)
     const mesh = box.getComponent(Mesh)!;    // 2. iz nje vzamemo SAMO komponento Mesh
-    entity.addComponent(mesh);               /// oviri dodamo mrežo -> postane vidna
+    //kadar dela z zemljo.. torej s temi stenami v rovu.. tkrt dodaj še sliko grbin (hodnik je nima, zato if)
+    if (texture === stoneImage) {
+    const material = mesh.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;  //pridemo do materiala te škatle
+    material.normalTexture = dirtNormalImage;  //in vanj vpišemo sliko grbin
+}
+    entity.addComponent(mesh);               /// oviri dodamo mrežo -> postane vidna 
 
     scene!.addEntity(entity);
     return entity;
@@ -232,7 +242,7 @@ wall("CorridorCeiling",  -6.2, 3.07, 2.3,     6.2, 3.27, 4.8, coridorTexture);  
 wall("TunnelFloor",      0.3, 0.0, -4.0,          1.5, 0.2,  0.02);   // tla
 wall("TunnelLeft",       0.3, 0.2, -4.0,          0.5, 1.2,  0.02);   // leva stena
 wall("TunnelRight",      1.3, 0.2, -4.0,          1.5, 1.2,  0.02);   // desna stena
-wall("TunnelCeiling",    0.3, 1.2, -4.0,          1.5, 1.4, -0.30);   // strop
+wall("TunnelCeiling", 0.3, 1.2, -4.0, 1.5, 1.4, 0.0);  // strop
 wall("TunnelEnd",        0.3, 0.2, -4.2,          1.5, 1.2, -4.00);   // ZAČASNO: konec rova
 
 
@@ -254,7 +264,7 @@ hole.name = "Hole"
 const holeTransform = hole.getComponent(Transform)!
 holeTransform.location = vec3.fromValues(0.9, 0.7, 0.03)  //sredina odprtine.. pred steno
 holeTransform.scale = vec3.fromValues(0.04, 0.05, 0.005)  //zlo majhna na začetku
-scene.addEntity(hole)
+//scene.addEntity(hole) TO JE ZDJ STARA LUKNA
 
 // --------------------------------
 // KLJUČ
@@ -308,16 +318,28 @@ controller.yaw = -Math.PI / 2                     // ZAČASNO: gledaš proti izh
 // Luč
 // --------------------------------------------
 
+//v celici
 const lamp = new Entity();
 lamp.name = "Lamp";
 const lampTransform = new Transform(TransformType.Free); //Komponenta za položaj. TransformType.Free je način iz ogrodja, ki pomeni, da položaj, rotacijo in razteg nastavljaš prosto, ročno.
 lampTransform.location = vec3.fromValues(0.13 * s, 2.0 * s, 1.0 * s);   // pod stropom celice
 lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
-const lampLight = new Light(LightType.Spot);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
+const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
 lampLight.ambient = 0.3;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
 lamp.addComponent(lampLight);
 scene.addEntity(lamp);
+
+//luć v tunelu
+const tunnelLamp = new Entity();
+tunnelLamp.name = "TunnelLamp";
+const tunnelLampTransform = new Transform(TransformType.Free);
+tunnelLampTransform.location = vec3.fromValues(0.9, 0.5, -3.6);
+tunnelLamp.addComponent(tunnelLampTransform);
+const tunnelLight = new Light(LightType.Point);     
+tunnelLight.intensity = 0.2;                        // šibkejša od tiste v celici
+tunnelLight.color = vec3.fromValues(1.0, 0.7, 0.4);tunnelLamp.addComponent(tunnelLight);
+scene.addEntity(tunnelLamp);
 
 
 // ---------------------------------------------------------------------------
@@ -450,6 +472,7 @@ function update() {
 }
 
 function render() {
+    gpuDevice.queue.writeBuffer(renderState.digBuffer, 0, new Float32Array([game.digProgress]));
     updateBuffers(renderState, scene!);
     renderScene(renderState, scene!);
 }

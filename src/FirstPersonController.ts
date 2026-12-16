@@ -177,7 +177,7 @@ export class FirstPersonController {
         for (const collider of this.colliders) {
             if (resolveAABB(this.feet, this.velocity, body, getAABB(collider))) {
                 this.onGround = true; // stojimo na oviri (tla celice, postelja ...)
-            }
+            } 
         }
     }
 

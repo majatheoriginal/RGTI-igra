@@ -91,10 +91,10 @@ export function createBox(texture: ImageBitmap, t: number): Entity {            
          1,  1,  1,     0,  1,  0,     t, t,     0, 0, 0,
 
         // SPODNJA ploskev (y = -1), normala gleda dol
-        -1, -1, -1,     0, -1,  0,     0, 0,     0, 0, 0,
-         1, -1, -1,     0, -1,  0,     t, 0,     0, 0, 0,
-        -1, -1,  1,     0, -1,  0,     0, t,     0, 0, 0,
-         1, -1,  1,     0, -1,  0,     t, t,     0, 0, 0,
+        -1, -1, -1,     0, -1,  0,     0, t,     0, 0, 0,
+         1, -1, -1,     0, -1,  0,     t, t,     0, 0, 0,
+        -1, -1,  1,     0, -1,  0,     0, 0,     0, 0, 0,
+         1, -1,  1,     0, -1,  0,     t, 0,     0, 0, 0,
 
         // SPREDNJA ploskev (z = 1), normala gleda naprej (+z)
         -1,  1,  1,     0,  0,  1,     0, 0,     0, 0, 0,
@@ -120,7 +120,10 @@ export function createBox(texture: ImageBitmap, t: number): Entity {            
         -1, -1, -1,    -1,  0,  0,     0, t,     0, 0, 0,
         -1, -1,  1,    -1,  0,  0,     t, t,     0, 0, 0,
     ]);
-
+    const tangents = [[1, 0, 0], [1, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, -1], [0, 0, 1]];  //ćkatla ima 6 ploskev, zato 6 tangent v istem vrstnem redu
+    for (let i = 0; i < 24; i++) {
+        vertices.set(tangents[Math.floor(i / 4)], i * 11 + 8); //Vsaka ploskev ima 4 oglišča zato i / 4. Oglišče ima 11 števil in tangenta je na mestih 8, 9 in 10, zato i * 11 + 8.
+    }
     // vsaka ploskev = 2 trikotnika (enako kot v createPlane: 0,2,1 in 1,2,3),
     // le da se pri vsaki naslednji ploskvi številke zamaknejo za 4
     const indices = new Uint32Array([

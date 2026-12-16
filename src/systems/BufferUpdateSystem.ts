@@ -143,4 +143,26 @@ export function updateBuffers(state: RenderState, scene: Scene) {
         _writeSkinBuffer(state, entity);
         _writeLightBuffer(state, entity);
     }
+     // --- SEZNAM VSEH LUČI ---
+    // [ambient, število luči] [položaj, barva] [položaj, barva].
+    //    4 številke            8 za luč 0        8 za luč 1
+
+    const lights = scene.getEntitiesByComponent(Light).slice(0, 8);   // poišči vse luči v sceni 
+    const data = new Float32Array(4 + 8 * 8);       // prazen seznam:
+    const a = lights[0].getComponent(Light)!.ambient;      // ambientna svetloba
+    data.set([a, a, a, lights.length], 0);          // mesta 0-3: ambient (r, g, b) in ŠTEVILO LUČI, da zanka v senčilniku ve kdaj se ustavi
+    for (let i = 0; i < lights.length; i++) {       // za vsako luč posebej
+        const light = lights[i].getComponent(Light)!;                       // njeni podatki (barva, moč)
+        const m = lights[i].getComponent(Transform)!.worldMatrix;           // njena matrika, iz nje dobimo položaj
+        const c = light.color;          // barva, npr. [1, 0.7, 0.4]
+        const k = light.intensity;      // moč
+
+        data.set([
+            m[12], m[13], m[14], 1,                 // položaj luči v svetu (1 je samo polnilo, ker vec4f rabi 4 številke)
+            c[0] * k, c[1] * k, c[2] * k, 1,        // barva * moč
+        ], 4 + i * 8);                              // kje začnemo pisati: luč 0 na mestu 4, luč 1 na 12, luč 2 na 20 ...
+    }
+
+    state.device.queue.writeBuffer(state.lightsBuffer, 0, data);    // cel seznam pošljemo na grafično kartico (kot pri digBuffer)
+
 }

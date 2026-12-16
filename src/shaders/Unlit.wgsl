@@ -20,6 +20,7 @@ struct VertexOutput {  //kar shader preda naprej
     @location(0) uv: vec2f,
     @location(1) normal: vec3f,
     @location(2) position: vec3f,   // položaj v koordinatah SVETA (za točkasto luč)
+    @location(3) tangent: vec3f
 }
 
 struct Camera {
@@ -35,17 +36,23 @@ struct Model {
 struct Light {
     position: vec4f,                // položaj točkaste luči
     color: vec4f,                   // barva * intenziteta
-    ambient: vec4f,                 // ambientna osvetlitev
+}
+struct Lights {
+    ambient: vec4f,                 // ambientna osvetlitev, w = število luči
+    items: array<Light, 8>,         // seznam luči
 }
 
 //podatki v skupinah glede na to KAKO POGOSTO se spreminjajo.... 
-@group(0) @binding(0) var<uniform> camera: Camera;          //GROUP(0) kamera in luč - 1x na frame,, kje je kamera kam gleda....
-@group(0) @binding(1) var<uniform> light: Light;
+@group(0) @binding(0) var<uniform> camera: Camera;          //GROUP(0) kamera in luč - 1x na frame,, kje je kamera kam gleda....zdej tud digPorgress
+@group(0) @binding(1) var<uniform> lights: Lights;
 @group(1) @binding(0) var<uniform> model: Model;            //GROUP(1) za vsak objekt drugačen...  
 @group(2) @binding(0) var<uniform> color: vec4f;            //Group(2) color texxture in texture sampler.. v fragment se uproabta  let materialColor = textureSample(baseTexture, textureSampler, input.uv);
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;         //basetexture so teksli slike.. npr tekstura opeke..poddatki
 @group(2) @binding(2) var textureSampler: sampler;              //sampler so neka pravila... kako perbrat barvo ven... mi imamo samo enega.. nearest(to je privzeto) to je tako kockasto - je SPREMENJEN na LINEAR..8bilinear filtering))
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
+@group(0) @binding(2) var<uniform> digProgress: f32;
+@group(2) @binding(3) var normalTexture: texture_2d<f32>;
+
 
 @vertex
 fn vertex(input: VertexInput) -> VertexOutput {
@@ -55,9 +62,9 @@ fn vertex(input: VertexInput) -> VertexOutput {
     output.position = world.xyz;                                        //SE SHRANI POZICIJA V SVETU    
     output.normal = (model.normalMatrix * vec4f(input.normal, 0.0)).xyz;      // normalo onre v "svet" 0.0 je zato ker je normalan smer in nočmo da jo translacija remakne.. gor pri world je 1 ker je točka
     output.uv = input.uv;
+    output.tangent = (model.matrix * vec4f(input.tangent, 0.0)).xyz;
     return output;
 }
-
 @vertex
 fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {       //za modele s kostmi
     let skin =
@@ -77,31 +84,79 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {       //za modele 
     return output;
 }
 
+fn getNormal(N: vec3f, tangent: vec3f, uv: vec2f) -> vec3f {
+    var map = textureSample(normalTexture, textureSampler, uv).xyz;
+    map = map * 255.0 / 127.0 - 128.0 / 127.0;
+
+    if (length(tangent) < 0.0001) {
+        return N;
+    }
+    let T = normalize(tangent - N * dot(tangent, N));
+    let B = cross(N, T);
+    let TBN = mat3x3f(T, B, N);
+    return normalize(TBN * map);
+}
 @fragment                           //builtin je vgrajena vrednost
 fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {      //7barva vsakega piskla...tekstura..osvetlitev
-    let materialColor = textureSample(baseTexture, textureSampler, input.uv);       //prebere  terksutre...
+    var materialColor = textureSample(baseTexture, textureSampler, input.uv);       //prebere  terksutre...
                                                 //kaj beri    kako beri      kje beri
+    let normalSample = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;
+    
+    let p = input.position - vec3f(0.9, 0.7, 0.02);  //odmik od sredine te nae razpoke
+    /* if (abs(p.x) < 0.35 && abs(p.y) < 0.45 && abs(p.z) < 0.1) {     // ta funkcija rpeverj ače je piksel znotraj luknje,, in če je GA ZAVRŽE.. torej kt neka nevidna škatla okoli luknje,
+    discard; //tukaj je zaenkrat samo da izbriše use kar je okoli- omejeno z nekimi šrevilkami.. mi hočmo da se te številke večajo glede na dig procces
+    }  */
+    let size = 0.01 + 0.97 * digProgress;    // 0.01 = razpoka, 1.0 = cela luknja
+    // nazobčan rob: polmer je v vsaki smeri malo drugačen - ZA NAMIG KJE JE LUKNJA
+    let angle = atan2(p.y, p.x);  //smer
+    let jagged = 1.0 + 0.15 * sin(3.0 * angle + 1.0) + 0.08 * sin(7.0 * angle) + 0.05 * sin(13.0 * angle); //ta nazobćanost.. trije sinusi.. ta sin(3.0 ) npr naredi 3 valove kooli luknje.. in vsi trije dajo pol nepravilen rob
+    let q = p.xy / vec2f(0.4, 0.5);
 
+         //razdalja od lukne levo in desno...in  gor dol... in globina
+    if (length(q) < 0.78 * size * jagged && abs(p.z) < 0.1) {
+        discard;
+    }
+    let radius = (0.04 + 0.43 * digProgress) * jagged;  //polmer
+    let onWall = abs(normalize(input.normal).z) > 0.5; //preveir če ploskev gleda v smeri z... torej če je to zdnja stena
+    //tuk iprevermo če je pixel v tem okrušku..
+    if (length(p.xy) < radius && abs(p.z) < 0.1 && onWall) { //mora bit piksel notr, je pri steni in je onWALL .. na steni - torej pobarva
+        let grain = fract(sin(dot(floor(p.xy * 400.0), vec2f(12.9898, 78.233))) * 43758.5453);  //ga nardimo grainy- steno da na kvadratke, in pol piksli v enem kvadratku dobijo isto ptevilo.. nakoncu dobimo eno št med 0 in 1.. 
+        let brown = vec3f(0.6, 0.48, 0.38);
+        materialColor = vec4f(materialColor.rgb * brown * (0.7 + 0.3 * grain), materialColor.a); // če je grain 0 barvo pomnožimo z 0.4, če je ena pa z 0.7 in je temenjš.. 
+    }
     
              
     var N = vec3f(0.0, 1.0, 0.0);               //priprava normale
     if (length(input.normal) > 0.0001) {
         N = normalize(input.normal); // Normale je treba po interpolaciji ponovno normalizirati.
+
     }
     if (!frontFacing) {         // Ploskve celice vidimo z obeh strani, zato normalo obrnemo,
         N = -N;             // če gledamo zadnjo stran ploskve (dvostranska osvetlitev). 
     }
+     //če ploskev gledam od zadi... pobarvam ta del stene ob luknj iko gledam iz rova ven..
+    if (N.z < -0.5 && abs(p.x) < 0.45 && abs(p.y) < 0.55 && abs(p.z) < 0.1) {
+        let dirtGrain = fract(sin(dot(floor(p.xy * 400.0), vec2f(12.9898, 78.233))) * 43758.5453);
+        materialColor = vec4f(vec3f(0.42, 0.28, 0.17) * (0.7 + 0.3 * dirtGrain), 1.0);
+}
+    N = getNormal(N, input.tangent, input.uv);
 
     // Lambertov model s točkasto lučjo (vaje: Osvetljevanje)
-    let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
-    let L = normalize(toLight);     //smer
-    let distance = length(toLight);             //razdalja
-    let attenuation = 1.0 / (1.5* distance * distance);       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
-    let lambertFactor = max(dot(L, N), 0.0) * light.color.rgb * attenuation;
-                                        //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
-                                //max poreže neg vrednosti... ker če je stran obrnjena površina da dot negativno..  nato množi z barvo luči in slabljnejm
     // ambientna osvetlitev
-    let ambientFactor = light.ambient.rgb;
+    var lightSum = lights.ambient.rgb;
 
-    return vec4f(materialColor.rgb * (lambertFactor + ambientFactor), materialColor.a);     //končna barva je barva teksture krat (fdifuzna + ambientna)
+    for (var i = 0; i < i32(lights.ambient.w); i++) {  
+        let light = lights.items[i];
+        let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
+        let L = normalize(toLight);     //smer
+        let distance = length(toLight);             //razdalja
+        let attenuation = 1.0 / (1.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
+        //prištevamo k lučem k že obstajajo
+        lightSum += max(dot(L, N), 0.0) * light.color.rgb * attenuation;
+                                            //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
+                                    //max poreže neg vrednosti... ker če je stran obrnjena površina da dot negativno..  nato množi z barvo luči in slabljnejm
+
+        }
+
+    return vec4f(materialColor.rgb * lightSum, materialColor.a);     //končna barva je barva teksture krat (fdifuzna + ambientna)
 }

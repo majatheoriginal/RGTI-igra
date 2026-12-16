@@ -34,6 +34,14 @@ export class RenderState {
 
     unlitRenderer: UnlitRenderer | null = null;
 
+    //ZA LUKNJO
+    digBuffer: GPUBuffer;
+    //normale
+
+    flatNormalView: GPUTextureView;
+    //za luči
+    lightsBuffer: GPUBuffer;
+
 
     constructor(device: GPUDevice, canvas: HTMLCanvasElement) {
         this.device = device;
@@ -69,6 +77,25 @@ export class RenderState {
             addressModeV: 'repeat',
             minFilter: "linear",           //to dodamo da ni grainy vse.. nii aliasinga... brez tega je sampler nearest.
             magFilter: "linear",                 
+        });
+
+        this.digBuffer = this.device.createBuffer({
+        size: 4,    // eno število f32 = 4 bajti (matrika na vajah: 16 števil = 64)
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+
+        const flatNormal = this.device.createTexture({
+        format: 'rgba8unorm',
+        size: [1, 1],
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+        });
+        this.device.queue.writeTexture({ texture: flatNormal }, new Uint8Array([128, 128, 255, 255]), { bytesPerRow: 4 }, [1, 1]);
+        this.flatNormalView = flatNormal.createView();
+    
+       // nardimo prostor za 8 LUČI
+        this.lightsBuffer = this.device.createBuffer({
+        size: 16 + 8 * 32, //16 bajtov za ambientno svetlobo in število luči.8 luči po 32 (položaj in barva, vsak po 16).
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
     }
 

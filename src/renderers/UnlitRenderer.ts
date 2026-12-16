@@ -53,7 +53,12 @@ export class UnlitRenderer {
                     binding: 1,  // Light (position, color, ambient)
                     visibility: GPUShaderStage.FRAGMENT,
                     buffer: { type: 'uniform' }
-                }
+                },
+                {
+                binding: 2,  // napredek kopanja
+                visibility: GPUShaderStage.FRAGMENT,
+                buffer: { type: 'uniform' }
+            }
             ]
         });
 
@@ -89,7 +94,12 @@ export class UnlitRenderer {
                     sampler: {
                         type: 'filtering'
                     }
-                }
+                },
+                {
+                binding: 3, 
+                visibility: GPUShaderStage.FRAGMENT,
+                texture: { sampleType: 'float', viewDimension: '2d', multisampled: false }
+            }
             ]
         });
 
@@ -214,7 +224,8 @@ export class UnlitRenderer {
             layout: cameraBindGroupLayout,
             entries: [
                 { binding: 0, resource: cameraComponent.cameraBuffer },
-                { binding: 1, resource: light.lightBuffer }
+                { binding: 1, resource: renderState.lightsBuffer },
+                {binding:2, resource: renderState.digBuffer}
             ]
         });
 
@@ -247,13 +258,20 @@ export class UnlitRenderer {
                     if (!texture) {
                         throw Error("Material texture not initialized!");
                     }
+
+                    let normalView = renderState.flatNormalView;  //predpostavi da je ravno.. č
+                    if (material.normalTexture) {  //če pa ima "grbine" se to uporab
+                        renderState.createImageTexture(material.normalTexture);
+                        normalView = renderState.getMaterialTexture(material.normalTexture)!.view;
+                    }
                     const materialBindGroup = renderState.device.createBindGroup({
-                        layout: materialBindGroupLayout,
-                        entries: [
-                            { binding: 0, resource: materialBuffer! },
-                            { binding: 1, resource: texture.view },
-                            { binding: 2, resource: renderState.sampler }
-                        ]
+                    layout: materialBindGroupLayout,
+                    entries: [
+                        { binding: 0, resource: materialBuffer! },
+                        { binding: 1, resource: texture.view },
+                        { binding: 2, resource: renderState.sampler },
+                        { binding: 3, resource: normalView }
+                    ]
                     });
 
                     this.materialBindGroups.set(material, materialBindGroup);
