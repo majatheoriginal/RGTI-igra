@@ -61,12 +61,12 @@ export async function createCube() {
  * @returns an image bitmap
  */
 export async function createTempTexture(color?: vec4) {
-    const raw = new Uint8ClampedArray(4);
+    const raw = new Uint8ClampedArray(4); //4 bajti
     const col = color ?? vec4.fromValues(1, 0, 0, 1);
-    raw[0] = col[0] * 255;
-    raw[1] = col[1] * 255;
-    raw[2] = col[2] * 255;
-    raw[3] = col[3] * 255;
+    raw[0] = col[0] * 255;      //R
+    raw[1] = col[1] * 255;     //G
+    raw[2] = col[2] * 255; //B
+    raw[3] = col[3] * 255; //Alpha
     const texture = new ImageData(raw, 1, 1);
     const bitmap = await createImageBitmap(texture);
     return bitmap;
