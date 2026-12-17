@@ -258,6 +258,13 @@ export class Game {
         this.cellOpen = true;
         this.controller.colliders = this.controller.colliders.filter((c) => c !== this.cellDoor);  // isto ku za holeplug
         console.log("odprta vrata");
+
+        this.keyPickup  = false
+        const keyTransform = this.key.getComponent(Transform)!
+
+        const keyHidden = vec3.clone(keyTransform.location)
+        keyHidden[1] -= 100                     // 100 enot pod tla
+        keyTransform.location = keyHidden   
     }
     // ---- DRSENJE VRAT: ko so odklenjena, se v 1.5 s odpeljejo vstran
     if (this.cellOpen && this.doorSlide < 1) {

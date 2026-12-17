@@ -370,7 +370,7 @@ const key = new Entity();
 key.name = "Key"
 const keyTransform = new Transform(TransformType.Free);
 keyTransform.location = vec3.fromValues(0.9, 0.22, -3.5)   // v rovu
-keyTransform.rotation = quat.fromEuler(quat.create(), 90, 0, 0)   // zasuk
+keyTransform.rotation = quat.fromEuler(quat.create(), 90, 0, 0)   // zasuk, da lezi
 keyTransform.scale = vec3.fromValues(0.2, 0.2, 0.2)   
 key.addComponent(keyTransform);              // ~12 × 4 × 6 cm
 scene.addEntity(key)
