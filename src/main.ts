@@ -416,10 +416,12 @@ const lampTransform = new Transform(TransformType.Free); //Komponenta za položa
 lampTransform.location = vec3.fromValues(0.13 * s, 2.0 * s, 1.0 * s);   // pod stropom celice
 lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
 const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
+lampLight.color = vec3.fromValues(0.85, 1.0, 0.9);    // barva 
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
-lampLight.ambient = 0.3;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
+lampLight.ambient = 0.5;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
 lamp.addComponent(lampLight);
 scene.addEntity(lamp);
+
 
 //luć v tunelu
 const tunnelLamp = new Entity();
@@ -432,6 +434,17 @@ tunnelLight.intensity = 0.2;                        // šibkejša od tiste v cel
 tunnelLight.color = vec3.fromValues(1.0, 0.7, 0.4);tunnelLamp.addComponent(tunnelLight);
 scene.addEntity(tunnelLamp);
 
+
+// ----  luci na hodniku ------
+const glowTexture = await createTempTexture(vec4.fromValues(0.85, 1.0, 0.92, 1));   // barva
+const plate = createBox(glowTexture, 1);                        // škatla
+const plateTransform = plate.getComponent(Transform)!;
+plateTransform.location = vec3.fromValues(0.13, 2.83, 1.0);     // kje visi
+plateTransform.scale = vec3.fromValues(0.6, 0.02, 0.15);        // polovica velikosti
+scene.addEntity(plate);                                         // dodaj v sceno
+
+const plateMaterial = plate.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
+plateMaterial.baseColor[3] = 3;     // 3 = svetilka
 
 // ---------------------------------------------------------------------------
 // Kamera (prva oseba)
@@ -452,7 +465,7 @@ camTransform.location = controller.eye;  // da kamero na lokacijo oči od igralc
 controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
 
 // !! na hidnik re postavi
-controller.feet = vec3.fromValues(7.9, 0.2, 3.5);   // ZAČASNO za testiranje
+//controller.feet = vec3.fromValues(7.9, 0.2, 3.5);   // ZAČASNO za testiranje
 
 controller.update(0) //rešetke za naslovom..
 

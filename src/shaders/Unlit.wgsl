@@ -99,6 +99,11 @@ fn getNormal(N: vec3f, tangent: vec3f, uv: vec2f) -> vec3f {
 @fragment                           //builtin je vgrajena vrednost
 fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {      //7barva vsakega piskla...tekstura..osvetlitev
     var materialColor = textureSample(baseTexture, textureSampler, input.uv);       //prebere  terksutre...
+
+    //lucke na hodniku
+    if (color.a > 2.5) {
+    return vec4f(materialColor.rgb, 1.0);   // žari: osvetlitev preskočimo
+    }
                                                 //kaj beri    kako beri      kje beri
     let normalSample = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;
     
@@ -150,7 +155,7 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
         let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
         let L = normalize(toLight);     //smer
         let distance = length(toLight);             //razdalja
-        let attenuation = 1.0 / (1.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
+        let attenuation = 1.0 / (2.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
         //prištevamo k lučem k že obstajajo
         lightSum += max(dot(L, N), 0.0) * light.color.rgb * attenuation;
                                             //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
