@@ -358,13 +358,28 @@ holeTransform.scale = vec3.fromValues(0.04, 0.05, 0.005)  //zlo majhna na začet
 // --------------------------------
 // KLJUČ
 // ----------------------------
-const keyImage = await createTempTexture(vec4.fromValues(1, 0.8, 0.2, 1))
-const key = createBox(keyImage, 1)
+
+const keyParser = new GLTFParser();
+const keyData = await fetch("data/key.glb").then((r) => r.arrayBuffer()); //ker glb je binaren arrayuffer namesto read
+await keyParser.setBinary(new Uint8Array(keyData));
+const keyScene = await keyParser.parseScene(0); 
+if (!keyScene) {
+    throw Error("Could not get GLTF scene!");
+}
+const key = new Entity();
 key.name = "Key"
-const keyTransform = key.getComponent(Transform)!
+const keyTransform = new Transform(TransformType.Free);
 keyTransform.location = vec3.fromValues(0.9, 0.22, -3.5)   // v rovu
-keyTransform.scale = vec3.fromValues(0.06, 0.02, 0.03)                 // ~12 × 4 × 6 cm
+keyTransform.rotation = quat.fromEuler(quat.create(), 90, 0, 0)   // zasuk
+keyTransform.scale = vec3.fromValues(0.2, 0.2, 0.2)   
+key.addComponent(keyTransform);              // ~12 × 4 × 6 cm
 scene.addEntity(key)
+
+
+for (const part of keyScene.entities) {
+    if (part.parent === null) part.parent = key; 
+    scene.addEntity(part);
+}
 
 // --------------------------------
 // Dva policaja
@@ -423,7 +438,7 @@ lamp.addComponent(lampLight);
 scene.addEntity(lamp);
 
 
-//luć v tunelu
+// luč v tunelu
 const tunnelLamp = new Entity();
 tunnelLamp.name = "TunnelLamp";
 const tunnelLampTransform = new Transform(TransformType.Free);
