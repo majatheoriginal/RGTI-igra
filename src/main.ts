@@ -1,4 +1,4 @@
-import { vec3, vec4 } from "gl-matrix";
+import { quat, vec3, vec4 } from "gl-matrix";
 import { RenderState } from "./RenderState.ts";
 import { updateBuffers } from "./systems/BufferUpdateSystem.ts";
 import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
@@ -96,6 +96,9 @@ const s = ROOM_SCALE / 0.06;   //TO JE TU ZATO, DA ČE KDAJ ŽELIVA SPREMENITI V
 // ---------------------------------------------------------------------------
 // Tla zunaj celice
 // ---------------------------------------------------------------------------
+
+
+const cellModel: Entity[] = [...scene.entities]; //kopija scene / celice
 
 // Siva tekstura velikosti 1 slikovne točke (rdeča, zelena, modra, alfa; od 0 do 1).
 const groundImage = await createTempTexture(vec4.fromValues(0.5, 0.5, 0.5, 1));     //TO JE SLIKA KI GRE NA TLA
@@ -231,10 +234,96 @@ cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
 // ---------------------------------
 // Hodnik 
 //
-wall("CorridorBack",  -6.0, 0.0, 4.6,     6.0, 3.07, 4.8, coridorTexture);   // stena za policajema
-wall("CorridorLeft",  -6.2, 0.0, 2.3,    -6.0, 3.07, 4.8, coridorTexture);   // levi konec hodnika
-wall("CorridorRight",  6.0, 0.0, 2.3,     6.2, 3.07, 4.8, coridorTexture);   // desni konec hodnika
-wall("CorridorCeiling",  -6.2, 3.07, 2.3,     6.2, 3.27, 4.8, coridorTexture);   // strop hodnika
+const CELL_WIDTH = 6;        // prostor za eno celico (celica + zid levo in desno od nje)
+const CELL_MID = 0.13;       // sredina naše celice po osi x
+const CELL_FRONT = 2.3;      // z rešetk naše celice = tu se začne hodnik
+const CORRIDOR_WIDTH = 2.5;
+
+// zunanji rob hodnika: vsaka stranica je dolga 3 celice (18 x 18)
+const ringMinX = CELL_MID - 1.5 * CELL_WIDTH;
+const ringMaxX = CELL_MID + 1.5 * CELL_WIDTH;
+const ringMinZ = CELL_FRONT;
+const ringMaxZ = CELL_FRONT + 3 * CELL_WIDTH;
+
+const ceilingTexture = await createTempTexture(vec4.fromValues(0.35, 0.35, 0.38, 1));
+const centerTexture = await createTempTexture(vec4.fromValues(0.55, 0.7, 0.65, 1));
+
+cellBox("CorridorFloor", ringMinX, 0.0,  ringMinZ,    ringMaxX, 0.2,  ringMaxZ);
+wall("CorridorCeiling", ringMinX, 3.07, ringMinZ,    ringMaxX, 3.27, ringMaxZ, ceilingTexture);
+// zid na sredini kvadrata, okoli njega hodimo
+wall("CorridorCenter",
+    ringMinX + CORRIDOR_WIDTH, 0.0,  ringMinZ + CORRIDOR_WIDTH,
+    ringMaxX - CORRIDOR_WIDTH, 3.07, ringMaxZ - CORRIDOR_WIDTH, centerTexture);
+// zid z izhodom (nasproti naše celice)
+wall("ExitWall", CELL_MID - CELL_WIDTH / 2, 0.0, ringMaxZ,    CELL_MID + CELL_WIDTH / 2, 3.07, ringMaxZ + 0.2, coridorTexture);
+
+// resetke 
+function addCellSides(cell: Entity | null) {
+    wall("CellSide", CELL_MID - CELL_WIDTH / 2, 0.0, 1.96,    -2.08, 3.07, 2.32, coridorTexture).parent = cell;
+    wall("CellSide", 2.34, 0.0, 1.96,    CELL_MID + CELL_WIDTH / 2, 3.07, 2.32, coridorTexture).parent = cell;
+    wall("CellTop", CELL_MID - CELL_WIDTH / 2, 3.071, 2.10,    CELL_MID + CELL_WIDTH / 2, 3.27, 2.32, ceilingTexture).parent = cell;
+}
+
+addCellSides(null);
+
+// dodajanje celic
+// Kopija naše celice. x, z = sredina rešetk, angle = zasuk, open = ali so vrata odprta
+function addCell(x: number, z: number, angle: number, open: boolean) {
+    // 1. STARŠ: premaknemo in zasukamo samo njega, vse ostalo mu sledi
+    const rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], angle);
+    const front = vec3.transformQuat(vec3.create(), vec3.fromValues(CELL_MID, 0, CELL_FRONT), rotation);
+    const cell = new Entity();
+    cell.name = "Cell";
+    const cellTransform = new Transform(TransformType.Free);
+    cellTransform.location = vec3.fromValues(x - front[0], 0, z - front[2]);
+    cellTransform.rotation = rotation;
+    cell.addComponent(cellTransform);
+    scene!.addEntity(cell);
+
+    // 2. KOPIJE: Mesh je isti, nov je samo Transform
+    const copies = new Map<Entity, Entity>();   // original -> kopija
+    for (const original of cellModel) {
+        const copy = new Entity();
+        copy.name = "Copy_" + original.name;
+
+        const mesh = original.getComponent(Mesh);
+        if (mesh) copy.addComponent(mesh);
+
+        const t = original.getComponent(Transform);
+        if (t) {
+            const copyTransform = new Transform(TransformType.Free);
+            const location = vec3.clone(t.location);
+            if (open && original.name === "Door") location[0] += 19;   // odprta vrata
+            copyTransform.location = location;
+            copyTransform.rotation = quat.clone(t.rotation);
+            copyTransform.scale = vec3.clone(t.scale);
+            copy.addComponent(copyTransform);
+        }
+        scene!.addEntity(copy);
+        copies.set(original, copy);
+    }
+    for (const [original, copy] of copies) {
+        copy.parent = (original.parent && copies.get(original.parent)) || cell;
+    }
+
+    // 3. ZID IN OVIRE
+    addCellSides(cell);
+    cellBox("CopyBars", -2.10, 0.00, 1.96,    2.36, 3.07, 2.30).parent = cell;   // ovira čez rešetke
+}
+
+addCell(CELL_MID + CELL_WIDTH, ringMinZ, 0, false);
+addCell(CELL_MID - CELL_WIDTH, ringMinZ, 0, false);      // na drugi strani naše celice
+
+// stranska hodnika: po 3 celice
+for (let i = 0; i < 3; i++) {
+    const z = ringMinZ + (i + 0.5) * CELL_WIDTH;
+    addCell(ringMaxX, z, -Math.PI / 2, false);
+    addCell(ringMinX, z,  Math.PI / 2, false);
+}
+
+// ob izhodu: celica na vsaki strani
+addCell(CELL_MID + CELL_WIDTH, ringMaxZ, Math.PI, false);
+addCell(CELL_MID - CELL_WIDTH, ringMaxZ, Math.PI, false);
 
 // --------------------------------------------------------------------------
 // Rov (za zadnjo steno celice)
@@ -302,8 +391,10 @@ const endImage = await createTempTexture(vec4.fromValues(1, 0.8, 0.2, 1))
 const end = createBox(endImage, 1)
 end.name = "Key"
 const endTransform =  end.getComponent(Transform)!
-endTransform.location = vec3.fromValues(5.8, 1.2, 3.45)   //stena
-endTransform.scale = vec3.fromValues(0.1, 1.2, 0.6) 
+
+endTransform.location = vec3.fromValues(CELL_MID, 1.2, ringMaxZ - 0.1)
+endTransform.scale = vec3.fromValues(0.6, 1.2, 0.1)
+
 scene.addEntity(end)
 
 //  TEST ------ testiranje za konec - postavitev igralca na konec hodnika
@@ -359,6 +450,10 @@ controller.feet = vec3.fromValues(0.8 * s, 0.2 * s, 1.4 * s);   // stojimo na tl
 controller.colliders = scene.getEntitiesByComponent(Collider);
 camTransform.location = controller.eye;  // da kamero na lokacijo oči od igralca
 controller.yaw = Math.PI  //da na začetku gledamo proti rešetkam
+
+// !! na hidnik re postavi
+controller.feet = vec3.fromValues(7.9, 0.2, 3.5);   // ZAČASNO za testiranje
+
 controller.update(0) //rešetke za naslovom..
 
 // -------------------------------------
