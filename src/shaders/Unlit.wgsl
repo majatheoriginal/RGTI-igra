@@ -102,7 +102,7 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
 
     //lucke na hodniku
     if (color.a > 2.5) {
-    return vec4f(materialColor.rgb, 1.0);   // žari: osvetlitev preskočimo
+        return vec4f(materialColor.rgb * color.rgb, 1.0);   // žari: osvetlitev preskočimo
     }
                                                 //kaj beri    kako beri      kje beri
     let normalSample = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;

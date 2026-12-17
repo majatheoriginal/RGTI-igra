@@ -1,6 +1,6 @@
 import { quat, vec3, vec4 } from "gl-matrix";
 import { RenderState } from "./RenderState.ts";
-import { updateBuffers } from "./systems/BufferUpdateSystem.ts";
+import { updateBuffers , _writeMaterialBuffer} from "./systems/BufferUpdateSystem.ts";
 import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
 import { render as renderScene } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
@@ -431,7 +431,7 @@ const lampTransform = new Transform(TransformType.Free); //Komponenta za položa
 lampTransform.location = vec3.fromValues(0.13 * s, 2.0 * s, 1.0 * s);   // pod stropom celice
 lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
 const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
-lampLight.color = vec3.fromValues(0.85, 1.0, 0.9);    // barva 
+lampLight.color = vec3.fromValues(0.5, 1.0, 0.65);   // barva 
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
 lampLight.ambient = 0.5;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
 lamp.addComponent(lampLight);
@@ -568,6 +568,20 @@ window.addEventListener('resize', (_) => resize());
 resize();
 
 
+// ---------------------------------------------------------------------------
+//  utripanje luci (funkcija: verne internziteto luci pri dolocenem casu)
+// ---------------------------------------------------------------------------
+
+function flicker(time: number): number {
+    const t = time % 6 // 6 sekund
+
+    if(t > 5.0  && t <5.06) {return 0.15 }   // kratek utrip
+    if(t > 5.15 && t < 5.3)  {return 0.05 }   // skoraj ugasne
+    if(t >= 5.3 && t <  5.36) {return 0.15 }   // napol se vrne
+    if(t > 5.45 && t < 5.6)  {return 0.05 }   // še enkrat ugasne
+
+    return 1.0 // sicer sveti z najvišjo intenziteto
+}
 
 
 // ---------------------------------------------------------------------------
@@ -581,6 +595,18 @@ function update() {
     const time = performance.now();
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
+
+    //za fliker luči +. blok od luci
+    const f = flicker(time / 1000);  //vsatmo cas v sekundah 
+    lampLight.intensity = 1.5 * f; //manjsamo intenziteto luci
+
+    plateMaterial.baseColor[0] = 3* f;   // svetilka na hodniku
+    plateMaterial.baseColor[1] = 3* f;
+    plateMaterial.baseColor[2] = 3* f;
+
+    _writeMaterialBuffer(renderState, plate);  // posodobimo podatke o luči v GPU
+
+
     
 
     if(started){
