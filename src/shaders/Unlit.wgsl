@@ -109,7 +109,6 @@ fn getNormal(N: vec3f, tangent: vec3f, uv: vec2f) -> vec3f {
 //----
 const FOG_COLOR = vec3f(0.08, 0.18, 0.12);   // svetlejša zelenkasta megla
 const FOG_DENSITY = 0.05;                    // gostota megle
-
 fn applyFog(color: vec3f, worldPos: vec3f) -> vec3f {
     if (frame.fogOn < 0.5) {                          // megla izklopljena (tipka F)
         return color;
@@ -118,6 +117,16 @@ fn applyFog(color: vec3f, worldPos: vec3f) -> vec3f {
     let f = 1.0 - exp(-FOG_DENSITY * d);              // f = 1 - e^(-ρd)
     return mix(color, FOG_COLOR, f);                  // (1 - f) * barva + f * megla
 }
+
+// ----------
+// BLINN PHONG
+// ----
+const KS = 0.5; //kako močno se sveti.. jakost zrcalnega odboja
+const P = 32.0;  //koeficient zrclnega odboja.. to je tisto akr je v formuli potenca
+
+
+
+
 
 //----------
 // ANIMIRAN SENČILNIK
@@ -202,10 +211,13 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
     // Lambertov model s točkasto lučjo (vaje: Osvetljevanje)
     // ambientna osvetlitev
     var lightSum = lights.ambient.rgb;
+    let V = normalize(frame.cameraPos.xyz - input.position);  //v je smer pogleda.. pr lambert nismo rabl ker neka mat stena zgleda enako od kjerkoli gledaš.. bleščanje pa je odvisno od KJE GELAMO
+    var specularSum = vec3f(0.0);  // vsota specular od vseh luči.. bomo šteli bleščnje luči
 
-    for (var i = 0; i < i32(lights.ambient.w); i++) {  
-        let light = lights.items[i];
-        let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
+    
+    for (var i = 0; i < i32(lights.ambient.w); i++) {    //od 0 do št.luči...
+        let light = lights.items[i]; //vzamemo to luč...
+        let toLight = light.position.xyz - input.position;  //vektor od piskla do te specifične luči
         let L = normalize(toLight);     //smer
         let distance = length(toLight);             //razdalja
         let attenuation = 1.0 / (1.0 + 0.6 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje
@@ -213,10 +225,24 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
         //prištevamo k lučem k že obstajajo
         let lightColor = animateLight(light.color.rgb, light.position.w);   // barva luči v tem trenutku (3 navadna, 4 utripa, 5 alarm)
         lightSum += max(dot(L, N), 0.0) * lightColor * attenuation;
-                                            //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
+                                            //dot (L,N).. kosinus kota met normalo površine in smejro luči -- 1 = luč sveti naravnost na ploskev, 0 = vzporedno z njo.
                                     //max poreže neg vrednosti... ker če je stran obrnjena površina da dot negativno..  nato množi z barvo luči in slabljnejm
 
+            //pogoja... ker mamo naštiman da s klikom na L spremeniš iz Lambret na BlinnPhong
+            // 
+        if (frame.cameraPos.w > 0.5 && dot(N,L) > 0.0) {
+            let H = normalize(L + V); // to je na prosojnici to h= č+v / abs(l+v).. to je ta KOMPROMISNI VEKTOR.. med smerjo luči in smerjo prot kameri.. npr če kaže točn proti nromali je popolni odsev 
+            let cl = lightColor * attenuation; // to je ta cl. barva in moč na tem mestu
+            let nh = max(dot(N,H), 0.0 ); //kolk blizu je h normali... če je negativen max vrnee 0.0 kar pomeni da je pravokotno .. če je pozitivno vrne to število ... če je 1 kaže točno v smeri nromale
+            let nhp = pow(nh, P); //damo ta izračun na potenco.. ta P je parameter zrcalnega odboja.. 
+            let specular = cl * KS * nhp;
+            specularSum += specular;
+        
         }
-    // končna barva = tekstura * (ambientna + difuzna), na koncu še megla.... megla pride po osvetlitvi)
-    return vec4f(applyFog(materialColor.rgb * lightSum, input.position), materialColor.a);
+
+
+        }
+        // končna barva = tekstura · (ambientna + razpršena) + zrcalna (Blinn-Phong), na koncu še megla
+    let litColor = materialColor.rgb * lightSum + specularSum;
+    return vec4f(applyFog(litColor, input.position), materialColor.a);
 }

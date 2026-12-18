@@ -711,6 +711,14 @@ document.addEventListener("keydown", (event) => {
     if (event.code === "KeyF") fogOn = !fogOn;
 });
 
+// tipka L preklaplja med Lambertom BlinnPhongom 
+let blinnPhongOn = true;
+document.addEventListener("keydown", (event) => {
+    if (event.code === "KeyL") {
+        blinnPhongOn = !blinnPhongOn;     // obrne: true -> false, false -> true
+    }
+});
+
 function render() {
     let fog = 0;
     if (fogOn) {
@@ -720,13 +728,17 @@ function render() {
     if (game.cellOpen){
         alarm=1;
     }
+    let lighting = 0;           // samo Lambert
+    if (blinnPhongOn) {
+        lighting = 1;           // BlinnPhong.. to ko pritisnemo L
+    }
 
     // položaj kamere = zadnji stolpec njene matrike sveta (mesta 12, 13, 14)
     const cam = playerCamera.getComponent(Transform)!.worldMatrix;
 
     gpuDevice.queue.writeBuffer(renderState.digBuffer, 0, new Float32Array([
         game.digProgress, fog, performance.now() / 1000, alarm,      // kopanje, megla, ČAS IN ALARM
-        cam[12], cam[13], cam[14], 1,      // položaj kamere x, y, z (1 je polnilo)
+        cam[12], cam[13], cam[14], lighting,      // položaj kamere x, y, z (lightning je to al je L al BP)
     ]));
      updateBuffers(renderState, scene!);
     renderScene(renderState, scene!);
