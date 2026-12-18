@@ -460,10 +460,10 @@ scene.addEntity(plate);                                         // dodaj v sceno
 
 const plateMaterial = plate.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
 
-plateMaterial.baseColor[0] = 5;      // 
-plateMaterial.baseColor[1] = 5;
-plateMaterial.baseColor[2] = 5;
-plateMaterial.baseColor[3] = 5;      // 5 je alarm
+plateMaterial.baseColor[0] = 3;      // 
+plateMaterial.baseColor[1] = 3;
+plateMaterial.baseColor[2] = 3;
+plateMaterial.baseColor[3] = 4;      // utripa tko kt luč
 
 // -------------------------
 // Luči na hodniku (vsaka posebej, enako kot luč v celici)
@@ -492,7 +492,7 @@ corridorLamp2Transform.location = vec3.fromValues(CELL_MID, 2.6, ringMaxZ - corr
 corridorLamp2.addComponent(corridorLamp2Transform);
 const corridorLight2 = new Light(LightType.Point);
 corridorLight2.color = vec3.fromValues(0.9, 1.0, 0.95);   
-corridorLight2.intensity = 1.6;
+corridorLight2.intensity = 2.2;
 corridorLight2.animation = 5;   // 5 = alarm
 corridorLamp2.addComponent(corridorLight2);
 scene.addEntity(corridorLamp2);
@@ -506,7 +506,7 @@ corridorLamp3Transform.location = vec3.fromValues(ringMaxX - corridorHalf, 2.6, 
 corridorLamp3.addComponent(corridorLamp3Transform);
 const corridorLight3 = new Light(LightType.Point);
 corridorLight3.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
-corridorLight3.intensity = 1.6;
+corridorLight3.intensity = 2.3;
 corridorLight3.animation = 5;   // 5 = alarm
 corridorLamp3.addComponent(corridorLight3);
 scene.addEntity(corridorLamp3);
@@ -519,7 +519,7 @@ corridorLamp4Transform.location = vec3.fromValues(ringMinX + corridorHalf, 2.6, 
 corridorLamp4.addComponent(corridorLamp4Transform);
 const corridorLight4 = new Light(LightType.Point);
 corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
-corridorLight4.intensity = 1.6;
+corridorLight4.intensity = 2.2;
 corridorLight4.animation = 5;   // 5 = alarm
 corridorLamp4.addComponent(corridorLight4);
 scene.addEntity(corridorLamp4);
@@ -676,21 +676,6 @@ function resize() {
 window.addEventListener('resize', (_) => resize());
 resize();
 
-
-// ---------------------------------------------------------------------------
-//  utripanje luci (funkcija: verne internziteto luci pri dolocenem casu)
-// ---------------------------------------------------------------------------
-
-function flicker(time: number): number {
-    const t = time % 6 // 6 sekund
-
-    if(t > 5.0  && t <5.06) {return 0.15 }   // kratek utrip
-    if(t > 5.15 && t < 5.3)  {return 0.05 }   // skoraj ugasne
-    if(t >= 5.3 && t <  5.36) {return 0.15 }   // napol se vrne
-    if(t > 5.45 && t < 5.6)  {return 0.05 }   // še enkrat ugasne
-
-    return 1.0 // sicer sveti z najvišjo intenziteto
-}
 
 
 // ---------------------------------------------------------------------------

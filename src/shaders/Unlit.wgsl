@@ -107,7 +107,7 @@ fn getNormal(N: vec3f, tangent: vec3f, uv: vec2f) -> vec3f {
 //----------
 // MEGLA
 //----
-const FOG_COLOR = vec3f(0.03, 0.04, 0.04);   // barva megle
+const FOG_COLOR = vec3f(0.08, 0.18, 0.12);   // svetlejša zelenkasta megla
 const FOG_DENSITY = 0.05;                    // gostota megle
 
 fn applyFog(color: vec3f, worldPos: vec3f) -> vec3f {
