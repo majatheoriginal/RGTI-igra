@@ -170,8 +170,7 @@ const dirtNormalImage = await fetch("data/textures/soil_normal.jpg")
 .then(response => response.blob())
 .then(blob => createImageBitmap(blob));
 
-const coridorTexture  = await createTempTexture(vec4.fromValues(0.6, 0.6, 0.55, 1));
-
+const coridorTexture = await createTempTexture(vec4.fromValues(0.55, 0.55, 0.55, 1));   // nevtralno siva (r = g = b)
 
 //vidna sten Z OVIRO... podana z najmanjšim in anjvečjim ogliščem tako kto cellBox..  -- zelo podobno kot cellBox le da ta stena mora bibiti vidna
 
@@ -223,7 +222,7 @@ cellBox("WallRight",    2.16, 0.00, -0.30,    2.60, 3.07, 2.30);
 // celica //ce hocs, testirat rn da se zaletis v policaja resetira zakomentiras tole 
 cellBox("BarsLeft",          -2.10, 0.00, 1.96,    -1.95, 3.07, 2.30);   // ozek kos levo od vrat
 const cellDoor = cellBox("CellDoor", -1.95, 0.00, 1.96,    -0.80, 3.07, 2.30);   // vrata (odstranimo s ključem)
-cellBox("BarsRight",         -0.80, 0.00, 1.96,     2.36, 3.07, 2.30);   // ostale rešetke
+//cellBox("BarsRight",         -0.80, 0.00, 1.96,     2.36, 3.07, 2.30);   // ostale rešetke
 
 cellBox("Bed",         -1.90, 0.20,  0.02,    0.13, 0.64, 1.09);   // nanjo lahko skočimo
 cellBox("Sink",         1.74, 0.57,  0.30,    2.19, 1.06, 0.93);
@@ -246,7 +245,7 @@ const ringMinZ = CELL_FRONT;
 const ringMaxZ = CELL_FRONT + 3 * CELL_WIDTH;
 
 const ceilingTexture = await createTempTexture(vec4.fromValues(0.35, 0.35, 0.38, 1));
-const centerTexture = await createTempTexture(vec4.fromValues(0.55, 0.7, 0.65, 1));
+const centerTexture = await createTempTexture(vec4.fromValues(0.55, 0.55, 0.52, 1));   // siv beton namesto zelenkaste
 
 cellBox("CorridorFloor", ringMinX, 0.0,  ringMinZ,    ringMaxX, 0.2,  ringMaxZ);
 wall("CorridorCeiling", ringMinX, 3.07, ringMinZ,    ringMaxX, 3.27, ringMaxZ, ceilingTexture);
@@ -434,6 +433,7 @@ const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA T
 lampLight.color = vec3.fromValues(0.5, 1.0, 0.65);   // barva 
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
 lampLight.ambient = 0.5;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
+lampLight.animation = 2; //to dodamo da ve da luč utripa
 lamp.addComponent(lampLight);
 scene.addEntity(lamp);
 
@@ -445,7 +445,7 @@ const tunnelLampTransform = new Transform(TransformType.Free);
 tunnelLampTransform.location = vec3.fromValues(0.9, 0.5, -3.6);
 tunnelLamp.addComponent(tunnelLampTransform);
 const tunnelLight = new Light(LightType.Point);     
-tunnelLight.intensity = 0.2;                        // šibkejša od tiste v celici
+tunnelLight.intensity = 1.2;                        // šibkejša od tiste v celici
 tunnelLight.color = vec3.fromValues(1.0, 0.7, 0.4);tunnelLamp.addComponent(tunnelLight);
 scene.addEntity(tunnelLamp);
 
@@ -459,7 +459,112 @@ plateTransform.scale = vec3.fromValues(0.6, 0.02, 0.15);        // polovica veli
 scene.addEntity(plate);                                         // dodaj v sceno
 
 const plateMaterial = plate.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
-plateMaterial.baseColor[3] = 3;     // 3 = svetilka
+
+plateMaterial.baseColor[0] = 3;      // svetlost 
+plateMaterial.baseColor[1] = 3;
+plateMaterial.baseColor[2] = 3;
+plateMaterial.baseColor[3] = 4;      // 4 = svetilka, ki utripa    // 3 = svetilka
+
+// -------------------------
+// Luči na hodniku (vsaka posebej, enako kot luč v celici)
+// -----------------
+const corridorHalf = CORRIDOR_WIDTH / 2;                 // sredina širine hodnika (1.25)
+const corridorMiddleZ = (ringMinZ + ringMaxZ) / 2;       // sredina stranskih stranic po z
+
+// 1. luč pred našo celico
+const corridorLamp1 = new Entity();
+corridorLamp1.name = "CorridorLamp1";
+const corridorLamp1Transform = new Transform(TransformType.Free);
+corridorLamp1Transform.location = vec3.fromValues(CELL_MID, 2.6, ringMinZ + corridorHalf);   // pod stropom, na sredini hodnika
+corridorLamp1.addComponent(corridorLamp1Transform);
+const corridorLight1 = new Light(LightType.Point);       // točkasta luč, kot v celici
+corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)corridorLight1.intensity = 1.2;                          // moč
+corridorLamp1.addComponent(corridorLight1);
+scene.addEntity(corridorLamp1);
+
+// 2. luč pri izhodu (nasprotna stranica)
+const corridorLamp2 = new Entity();
+corridorLamp2.name = "CorridorLamp2";
+const corridorLamp2Transform = new Transform(TransformType.Free);
+corridorLamp2Transform.location = vec3.fromValues(CELL_MID, 2.6, ringMaxZ - corridorHalf);
+corridorLamp2.addComponent(corridorLamp2Transform);
+const corridorLight2 = new Light(LightType.Point);
+corridorLight2.color = vec3.fromValues(0.9, 1.0, 0.95);   
+corridorLight2.intensity = 1.2;
+corridorLamp2.addComponent(corridorLight2);
+scene.addEntity(corridorLamp2);
+
+// 3. luč na levi stranici
+const corridorLamp3 = new Entity();
+corridorLamp3.name = "CorridorLamp3";
+const corridorLamp3Transform = new Transform(TransformType.Free);
+corridorLamp3Transform.location = vec3.fromValues(ringMaxX - corridorHalf, 2.6, corridorMiddleZ);
+corridorLamp3.addComponent(corridorLamp3Transform);
+const corridorLight3 = new Light(LightType.Point);
+corridorLight3.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
+corridorLight3.intensity = 1.2;
+corridorLamp3.addComponent(corridorLight3);
+scene.addEntity(corridorLamp3);
+
+// 4. luč na desni stranici
+const corridorLamp4 = new Entity();
+corridorLamp4.name = "CorridorLamp4";
+const corridorLamp4Transform = new Transform(TransformType.Free);
+corridorLamp4Transform.location = vec3.fromValues(ringMinX + corridorHalf, 2.6, corridorMiddleZ);
+corridorLamp4.addComponent(corridorLamp4Transform);
+const corridorLight4 = new Light(LightType.Point);
+corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
+corridorLight4.intensity = 1.2;
+corridorLamp4.addComponent(corridorLight4);
+scene.addEntity(corridorLamp4);
+// ---------------------------------------------------------------------------
+// Plošče na stropu hodnika (samo videz svetilke, kot Majina plošča v celici)
+// Vsaka visi točno nad svojo lučjo (isti x in z), le višje - tik pod stropom.
+// ---------------------------------------------------------------------------
+
+// 1. plošča nad lučjo pred našo celico
+const corridorPlate1 = createBox(glowTexture, 1);                       // škatla s svetlo teksturo
+const corridorPlate1Transform = corridorPlate1.getComponent(Transform)!;
+corridorPlate1Transform.location = vec3.fromValues(CELL_MID, 3.04, ringMinZ + corridorHalf);   // isti x, z kot luč 1, tik pod stropom (3.07)
+corridorPlate1Transform.scale = vec3.fromValues(0.6, 0.02, 0.15);       // polovica velikosti: dolga po x (hodnik teče po x)
+scene.addEntity(corridorPlate1);
+const corridorPlate1Material = corridorPlate1.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
+corridorPlate1Material.baseColor[3] = 3;                                // 3 = svetilka (žari, osvetlitev preskočimo)
+
+// 2. plošča nad lučjo pri izhodu
+const corridorPlate2 = createBox(glowTexture, 1);
+const corridorPlate2Transform = corridorPlate2.getComponent(Transform)!;
+corridorPlate2Transform.location = vec3.fromValues(CELL_MID, 3.04, ringMaxZ - corridorHalf);
+corridorPlate2Transform.scale = vec3.fromValues(0.6, 0.02, 0.15);       // dolga po x
+scene.addEntity(corridorPlate2);
+const corridorPlate2Material = corridorPlate2.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
+corridorPlate2Material.baseColor[3] = 3;
+
+// 3. plošča nad lučjo na levi stranici
+const corridorPlate3 = createBox(glowTexture, 1);
+const corridorPlate3Transform = corridorPlate3.getComponent(Transform)!;
+corridorPlate3Transform.location = vec3.fromValues(ringMaxX - corridorHalf, 3.04, corridorMiddleZ);
+corridorPlate3Transform.scale = vec3.fromValues(0.15, 0.02, 0.6);       // OBRNJENA: dolga po z, ker tu hodnik teče po z
+scene.addEntity(corridorPlate3);
+const corridorPlate3Material = corridorPlate3.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
+corridorPlate3Material.baseColor[3] = 3;
+
+// 4. plošča nad lučjo na desni stranici
+const corridorPlate4 = createBox(glowTexture, 1);
+const corridorPlate4Transform = corridorPlate4.getComponent(Transform)!;
+corridorPlate4Transform.location = vec3.fromValues(ringMinX + corridorHalf, 3.04, corridorMiddleZ);
+corridorPlate4Transform.scale = vec3.fromValues(0.15, 0.02, 0.6);       // obrnjena: dolga po z
+scene.addEntity(corridorPlate4);
+const corridorPlate4Material = corridorPlate4.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
+corridorPlate4Material.baseColor[3] = 3;
+
+// ---------------------------------------------------------------------------
+// ALARM: seznami luči in plošč na hodniku, da jih lahko v update() spremenimo vse naenkrat
+// ---------------------------------------------------------------------------
+const corridorLights = [corridorLight1, corridorLight2, corridorLight3, corridorLight4];
+const corridorPlates = [corridorPlate1, corridorPlate2, corridorPlate3, corridorPlate4];
+const corridorPlateMaterials = [corridorPlate1Material, corridorPlate2Material, corridorPlate3Material, corridorPlate4Material];
+
 
 // ---------------------------------------------------------------------------
 // Kamera (prva oseba)
@@ -598,11 +703,7 @@ function update() {
 
     //za fliker luči +. blok od luci
     const f = flicker(time / 1000);  //vsatmo cas v sekundah 
-    lampLight.intensity = 1.5 * f; //manjsamo intenziteto luci
-
-    plateMaterial.baseColor[0] = 3* f;   // svetilka na hodniku
-    plateMaterial.baseColor[1] = 3* f;
-    plateMaterial.baseColor[2] = 3* f;
+    lampLight.intensity = 1.5 * f; //manjsamo intenziteto luc
 
     _writeMaterialBuffer(renderState, plate);  // posodobimo podatke o luči v GPU
 
@@ -613,16 +714,56 @@ function update() {
         controller.update(dt);     // gibanje igralca (WASD, skok, počep, trki)
         game.update(dt);  // interakcije (žlica ...)
     }
+
+        // ko so vrata celice odprta, luči na hodniku utripajo rdeče
+    if (game.cellOpen) {
+        const seconds = time / 1000;                            // čas v sekundah
+        const pulse = 0.5 + 0.5 * Math.sin(seconds * 6);       // sinus gre od -1 do 1 -> pulse gre od 0 do 1 (približno 1 utrip na sekundo)
+
+        for (let i = 0; i < 4; i++) {                           // za vse 4 luči na hodniku
+            corridorLights[i].color = vec3.fromValues(1.0, 0.1, 0.05);   // rdeča
+            corridorLights[i].intensity = 0.2 + 2.0 * pulse;             // moč niha med 0.2 in 2.2
+
+            corridorPlateMaterials[i].baseColor[0] = 0.3 + 3.0 * pulse;  // plošča: rRDEČA NIHA...
+            corridorPlateMaterials[i].baseColor[1] = 0.05;               // zelene skoraj nič
+            corridorPlateMaterials[i].baseColor[2] = 0.05;               // modre skoraj nič
+            _writeMaterialBuffer(renderState, corridorPlates[i]);       
+        }
+    }
            
     animate(scene!, dt);       // animacije
     computeTransforms(scene!);
 
     controller.clearPressed(); // pozabimo enkratne pritiske tipk
 }
+// ---------------
+// MEGLA
+// ----------
+
+// tipka F vklopi / izklopi meglo
+let fogOn = true;
+document.addEventListener("keydown", (event) => {
+    if (event.code === "KeyF") fogOn = !fogOn;
+});
 
 function render() {
-    gpuDevice.queue.writeBuffer(renderState.digBuffer, 0, new Float32Array([game.digProgress]));
-    updateBuffers(renderState, scene!);
+    let fog = 0;
+    if (fogOn) {
+        fog = 1;
+    }
+    let alarm=0;        // pošiljamo čas in alarm....
+    if (game.cellOpen){
+        alarm=1;
+    }
+
+    // položaj kamere = zadnji stolpec njene matrike sveta (mesta 12, 13, 14)
+    const cam = playerCamera.getComponent(Transform)!.worldMatrix;
+
+    gpuDevice.queue.writeBuffer(renderState.digBuffer, 0, new Float32Array([
+        game.digProgress, fog, performance.now() / 1000, alarm,      // kopanje, megla, ČAS IN ALARM
+        cam[12], cam[13], cam[14], 1,      // položaj kamere x, y, z (1 je polnilo)
+    ]));
+     updateBuffers(renderState, scene!);
     renderScene(renderState, scene!);
 }
 

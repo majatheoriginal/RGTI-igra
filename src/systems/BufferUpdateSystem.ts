@@ -158,7 +158,7 @@ export function updateBuffers(state: RenderState, scene: Scene) {
         const k = light.intensity;      // moč
 
         data.set([
-            m[12], m[13], m[14], 1,                 // položaj luči v svetu (1 je samo polnilo, ker vec4f rabi 4 številke)
+            m[12], m[13], m[14], light.animation,                 // položaj luči v svetu (1 je samo polnilo, ker vec4f rabi 4 številke) /// zamenjal smo 1 z animation 
             c[0] * k, c[1] * k, c[2] * k, 1,        // barva * moč
         ], 4 + i * 8);                              // kje začnemo pisati: luč 0 na mestu 4, luč 1 na 12, luč 2 na 20 ...
     }

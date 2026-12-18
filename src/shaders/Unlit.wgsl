@@ -41,16 +41,23 @@ struct Lights {
     ambient: vec4f,                 // ambientna osvetlitev, w = število luči
     items: array<Light, 8>,         // seznam luči
 }
+struct Frame {
+    digProgress: f32,   // napredek kopanja
+    fogOn: f32,         // 1 = megla vklopljena, 0 = izklopljena
+    time: f32,          // pđ
+    alarmOn: f32,          // 
+    cameraPos: vec4f,   // mesta 4-7: položaj kamere v svetu
+}
 
 //podatki v skupinah glede na to KAKO POGOSTO se spreminjajo.... 
 @group(0) @binding(0) var<uniform> camera: Camera;          //GROUP(0) kamera in luč - 1x na frame,, kje je kamera kam gleda....zdej tud digPorgress
 @group(0) @binding(1) var<uniform> lights: Lights;
+@group(0) @binding(2) var<uniform> frame: Frame;   //tuki je blo prej digProgress
 @group(1) @binding(0) var<uniform> model: Model;            //GROUP(1) za vsak objekt drugačen...  
 @group(2) @binding(0) var<uniform> color: vec4f;            //Group(2) color texxture in texture sampler.. v fragment se uproabta  let materialColor = textureSample(baseTexture, textureSampler, input.uv);
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;         //basetexture so teksli slike.. npr tekstura opeke..poddatki
 @group(2) @binding(2) var textureSampler: sampler;              //sampler so neka pravila... kako perbrat barvo ven... mi imamo samo enega.. nearest(to je privzeto) to je tako kockasto - je SPREMENJEN na LINEAR..8bilinear filtering))
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
-@group(0) @binding(2) var<uniform> digProgress: f32;
 @group(2) @binding(3) var normalTexture: texture_2d<f32>;
 
 
@@ -96,13 +103,60 @@ fn getNormal(N: vec3f, tangent: vec3f, uv: vec2f) -> vec3f {
     let TBN = mat3x3f(T, B, N);
     return normalize(TBN * map);
 }
+
+//----------
+// MEGLA
+//----
+const FOG_COLOR = vec3f(0.03, 0.04, 0.04);   // barva megle
+const FOG_DENSITY = 0.05;                    // gostota megle
+
+fn applyFog(color: vec3f, worldPos: vec3f) -> vec3f {
+    if (frame.fogOn < 0.5) {                          // megla izklopljena (tipka F)
+        return color;
+    }
+    let d = length(frame.cameraPos.xyz - worldPos);   // razdalja kamera–piksel
+    let f = 1.0 - exp(-FOG_DENSITY * d);              // f = 1 - e^(-ρd)
+    return mix(color, FOG_COLOR, f);                  // (1 - f) * barva + f * megla
+}
+
+//----------
+// ANIMIRAN SENČILNIK
+//----
+
+// utripanje: vsakih 6 s nekajkrat zatrepeta
+fn flicker(t: f32) -> f32 {
+    let c = t % 6.0;
+    if (c > 5.0  && c < 5.06) { return 0.15; }
+    if (c > 5.15 && c < 5.3)  { return 0.05; }
+    if (c >= 5.3 && c < 5.36) { return 0.15; }
+    if (c > 5.45 && c < 5.6)  { return 0.05; }
+    return 1.0;
+}
+
+// spremeni barvo svetilke glede na številko: 3 navadna, 4 utripa, 5 alarm--- 
+//SENČILNIK GLED AKAJ IMA.. ČE JE 4 UTRIPAJ E JE 5 JE ALARM....
+fn animateLight(base: vec3f, tag: f32) -> vec3f {
+    if (tag > 3.5 && tag < 4.5) {                             // 4 = utripa
+        return base * flicker(frame.time);
+    }
+    if (tag > 4.5 && frame.alarmOn > 0.5) {                   // 5 = alarm, ko so vrata odprta
+        let pulse = 0.5 + 0.5 * sin(frame.time * 6.0);        // 0..1
+        return vec3f(1.0, 0.1, 0.05) * length(base) * (0.1 + pulse);
+    }
+    return base;                                              // 3 = navadna.. če ni 4 alpa 5 je pač navadna
+}
+
+
+
+
 @fragment                           //builtin je vgrajena vrednost
 fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4f {      //7barva vsakega piskla...tekstura..osvetlitev
     var materialColor = textureSample(baseTexture, textureSampler, input.uv);       //prebere  terksutre...
-
-    //lucke na hodniku
-    if (color.a > 2.5) {
-        return vec4f(materialColor.rgb * color.rgb, 1.0);   // žari: osvetlitev preskočimo
+    let digProgress = frame.digProgress;
+        
+    if (color.a > 2.5) {        // svetilka (3, 4 ali 5): žari
+        let glow = animateLight(materialColor.rgb * color.rgb, color.a);
+        return vec4f(applyFog(glow, input.position), 1.0);
     }
                                                 //kaj beri    kako beri      kje beri
     let normalSample = textureSample(normalTexture, textureSampler, input.uv).xyz * 2.0 - 1.0;
@@ -155,13 +209,16 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
         let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
         let L = normalize(toLight);     //smer
         let distance = length(toLight);             //razdalja
-        let attenuation = 1.0 / (2.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
+        let attenuation = 1.0 / (1.0 + 0.8 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje
+        //let attenuation = 1.0 / (2.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
         //prištevamo k lučem k že obstajajo
+        let lightColor = animateLight(light.color.rgb, light.position.w);   // barva luči v tem trenutku (3 navadna, 4 utripa, 5 alarm)
+        lightSum += max(dot(L, N), 0.0) * lightColor * attenuation;
         lightSum += max(dot(L, N), 0.0) * light.color.rgb * attenuation;
                                             //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
                                     //max poreže neg vrednosti... ker če je stran obrnjena površina da dot negativno..  nato množi z barvo luči in slabljnejm
 
         }
-
-    return vec4f(materialColor.rgb * lightSum, materialColor.a);     //končna barva je barva teksture krat (fdifuzna + ambientna)
+    // končna barva = tekstura * (ambientna + difuzna), na koncu še megla.... megla pride po osvetlitvi)
+    return vec4f(applyFog(materialColor.rgb * lightSum, input.position), materialColor.a);
 }

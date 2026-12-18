@@ -39,7 +39,7 @@ export class RenderState {
     //normale
 
     flatNormalView: GPUTextureView;
-    //za luči
+    //za lučisize
     lightsBuffer: GPUBuffer;
 
 
@@ -78,9 +78,9 @@ export class RenderState {
             minFilter: "linear",           //to dodamo da ni grainy vse.. nii aliasinga... brez tega je sampler nearest.
             magFilter: "linear",                 
         });
-
+        //kar sem dodamo še za druge stvari ker je ta će v skupini 0.. enkrat na sličico.. 
         this.digBuffer = this.device.createBuffer({
-        size: 4,    // eno število f32 = 4 bajti (matrika na vajah: 16 števil = 64)
+        size: 32,    // eno število f32 = 4 bajti +, , megla vklop, 2polnilo, položaj kamere (vec4)
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
 
