@@ -26,7 +26,7 @@ export class Light implements Component {
 
     //DODANO... 
     ambient: number = 0.9;                  // ambientna osvetlitev (posredna svetloba)
-    animation: number = 1   //oznaka animacije... 1 navadno 2 utripa 3 alarm
+    animation: number = 3   //oznaka animacije... 
     lightBuffer: GPUBuffer | null = null;   // position, color, ambient (3 x vec4f = 48 B)   3 VEKTORJI!!
     
 

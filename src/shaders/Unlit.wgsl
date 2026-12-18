@@ -123,14 +123,14 @@ fn applyFog(color: vec3f, worldPos: vec3f) -> vec3f {
 // ANIMIRAN SENČILNIK
 //----
 
-// utripanje: vsakih 6 s nekajkrat zatrepeta
+// utripanje: vsake 4 s nekajkrat zatrepeta
 fn flicker(t: f32) -> f32 {
-    let c = t % 6.0;
-    if (c > 5.0  && c < 5.06) { return 0.15; }
-    if (c > 5.15 && c < 5.3)  { return 0.05; }
-    if (c >= 5.3 && c < 5.36) { return 0.15; }
-    if (c > 5.45 && c < 5.6)  { return 0.05; }
-    return 1.0;
+    let c = t % 4.0;                                  // cikel 4 sekunde
+    if (c > 3.0  && c < 3.06) { return 0.15; }        // kratek utrip
+    if (c > 3.15 && c < 3.3)  { return 0.05; }        // skoraj ugasne
+    if (c >= 3.3 && c < 3.36) { return 0.15; }        // napol se vrne
+    if (c > 3.45 && c < 3.6)  { return 0.05; }        // še enkrat ugasne
+    return 1.0;                                       // na polno
 }
 
 // spremeni barvo svetilke glede na številko: 3 navadna, 4 utripa, 5 alarm--- 
@@ -141,8 +141,7 @@ fn animateLight(base: vec3f, tag: f32) -> vec3f {
     }
     if (tag > 4.5 && frame.alarmOn > 0.5) {                   // 5 = alarm, ko so vrata odprta
         let pulse = 0.5 + 0.5 * sin(frame.time * 6.0);        // 0..1
-        return vec3f(1.0, 0.1, 0.05) * length(base) * (0.1 + pulse);
-    }
+        return vec3f(1.0, 0.15, 0.1) * length(base) * (0.6 + 1.4 * pulse); }  // niha med 0.6 (nikoli čisto temno) in 2.0 (močno)   
     return base;                                              // 3 = navadna.. če ni 4 alpa 5 je pač navadna
 }
 
@@ -209,12 +208,11 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
         let toLight = light.position.xyz - input.position;  //vektor od piskla do luči
         let L = normalize(toLight);     //smer
         let distance = length(toLight);             //razdalja
-        let attenuation = 1.0 / (1.0 + 0.8 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje
+        let attenuation = 1.0 / (1.0 + 0.6 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje
         //let attenuation = 1.0 / (2.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
         //prištevamo k lučem k že obstajajo
         let lightColor = animateLight(light.color.rgb, light.position.w);   // barva luči v tem trenutku (3 navadna, 4 utripa, 5 alarm)
         lightSum += max(dot(L, N), 0.0) * lightColor * attenuation;
-        lightSum += max(dot(L, N), 0.0) * light.color.rgb * attenuation;
                                             //dot (L,N).. kosinus kota met normalo površine in smejro luči -- ko je pravokotno je 1 ko je luč pod kotom 60 je 0.5 ...
                                     //max poreže neg vrednosti... ker če je stran obrnjena površina da dot negativno..  nato množi z barvo luči in slabljnejm
 

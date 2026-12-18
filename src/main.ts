@@ -432,8 +432,8 @@ lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
 const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
 lampLight.color = vec3.fromValues(0.5, 1.0, 0.65);   // barva 
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
-lampLight.ambient = 0.5;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
-lampLight.animation = 2; //to dodamo da ve da luč utripa
+lampLight.ambient = 0.6;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
+lampLight.animation = 4; //to dodamo da ve da luč utripa
 lamp.addComponent(lampLight);
 scene.addEntity(lamp);
 
@@ -460,10 +460,10 @@ scene.addEntity(plate);                                         // dodaj v sceno
 
 const plateMaterial = plate.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
 
-plateMaterial.baseColor[0] = 3;      // svetlost 
-plateMaterial.baseColor[1] = 3;
-plateMaterial.baseColor[2] = 3;
-plateMaterial.baseColor[3] = 4;      // 4 = svetilka, ki utripa    // 3 = svetilka
+plateMaterial.baseColor[0] = 5;      // 
+plateMaterial.baseColor[1] = 5;
+plateMaterial.baseColor[2] = 5;
+plateMaterial.baseColor[3] = 5;      // 5 je alarm
 
 // -------------------------
 // Luči na hodniku (vsaka posebej, enako kot luč v celici)
@@ -478,8 +478,10 @@ const corridorLamp1Transform = new Transform(TransformType.Free);
 corridorLamp1Transform.location = vec3.fromValues(CELL_MID, 2.6, ringMinZ + corridorHalf);   // pod stropom, na sredini hodnika
 corridorLamp1.addComponent(corridorLamp1Transform);
 const corridorLight1 = new Light(LightType.Point);       // točkasta luč, kot v celici
-corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)corridorLight1.intensity = 1.2;                          // moč
+corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4
+corridorLight1.intensity = 2.2;                          // moč
 corridorLamp1.addComponent(corridorLight1);
+corridorLight1.animation = 5;   // 5 = alarm
 scene.addEntity(corridorLamp1);
 
 // 2. luč pri izhodu (nasprotna stranica)
@@ -490,9 +492,11 @@ corridorLamp2Transform.location = vec3.fromValues(CELL_MID, 2.6, ringMaxZ - corr
 corridorLamp2.addComponent(corridorLamp2Transform);
 const corridorLight2 = new Light(LightType.Point);
 corridorLight2.color = vec3.fromValues(0.9, 1.0, 0.95);   
-corridorLight2.intensity = 1.2;
+corridorLight2.intensity = 1.6;
+corridorLight2.animation = 5;   // 5 = alarm
 corridorLamp2.addComponent(corridorLight2);
 scene.addEntity(corridorLamp2);
+
 
 // 3. luč na levi stranici
 const corridorLamp3 = new Entity();
@@ -502,7 +506,8 @@ corridorLamp3Transform.location = vec3.fromValues(ringMaxX - corridorHalf, 2.6, 
 corridorLamp3.addComponent(corridorLamp3Transform);
 const corridorLight3 = new Light(LightType.Point);
 corridorLight3.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
-corridorLight3.intensity = 1.2;
+corridorLight3.intensity = 1.6;
+corridorLight3.animation = 5;   // 5 = alarm
 corridorLamp3.addComponent(corridorLight3);
 scene.addEntity(corridorLamp3);
 
@@ -514,7 +519,8 @@ corridorLamp4Transform.location = vec3.fromValues(ringMinX + corridorHalf, 2.6, 
 corridorLamp4.addComponent(corridorLamp4Transform);
 const corridorLight4 = new Light(LightType.Point);
 corridorLight1.color = vec3.fromValues(0.9, 1.0, 0.95);   // skoraj bela, rahlo hladna (enako za 2, 3, 4)
-corridorLight4.intensity = 1.2;
+corridorLight4.intensity = 1.6;
+corridorLight4.animation = 5;   // 5 = alarm
 corridorLamp4.addComponent(corridorLight4);
 scene.addEntity(corridorLamp4);
 // ---------------------------------------------------------------------------
@@ -529,7 +535,7 @@ corridorPlate1Transform.location = vec3.fromValues(CELL_MID, 3.04, ringMinZ + co
 corridorPlate1Transform.scale = vec3.fromValues(0.6, 0.02, 0.15);       // polovica velikosti: dolga po x (hodnik teče po x)
 scene.addEntity(corridorPlate1);
 const corridorPlate1Material = corridorPlate1.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
-corridorPlate1Material.baseColor[3] = 3;                                // 3 = svetilka (žari, osvetlitev preskočimo)
+corridorPlate1Material.baseColor[3] = 5;                                // 3 = svetilka (žari, osvetlitev preskočimo)
 
 // 2. plošča nad lučjo pri izhodu
 const corridorPlate2 = createBox(glowTexture, 1);
@@ -538,7 +544,7 @@ corridorPlate2Transform.location = vec3.fromValues(CELL_MID, 3.04, ringMaxZ - co
 corridorPlate2Transform.scale = vec3.fromValues(0.6, 0.02, 0.15);       // dolga po x
 scene.addEntity(corridorPlate2);
 const corridorPlate2Material = corridorPlate2.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
-corridorPlate2Material.baseColor[3] = 3;
+corridorPlate2Material.baseColor[3] = 5;
 
 // 3. plošča nad lučjo na levi stranici
 const corridorPlate3 = createBox(glowTexture, 1);
@@ -547,7 +553,7 @@ corridorPlate3Transform.location = vec3.fromValues(ringMaxX - corridorHalf, 3.04
 corridorPlate3Transform.scale = vec3.fromValues(0.15, 0.02, 0.6);       // OBRNJENA: dolga po z, ker tu hodnik teče po z
 scene.addEntity(corridorPlate3);
 const corridorPlate3Material = corridorPlate3.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
-corridorPlate3Material.baseColor[3] = 3;
+corridorPlate3Material.baseColor[3] = 5;
 
 // 4. plošča nad lučjo na desni stranici
 const corridorPlate4 = createBox(glowTexture, 1);
@@ -556,15 +562,7 @@ corridorPlate4Transform.location = vec3.fromValues(ringMinX + corridorHalf, 3.04
 corridorPlate4Transform.scale = vec3.fromValues(0.15, 0.02, 0.6);       // obrnjena: dolga po z
 scene.addEntity(corridorPlate4);
 const corridorPlate4Material = corridorPlate4.getComponent(Mesh)!.getPrimitivesByMaterial(BasicMaterial)![0].material as BasicMaterial;
-corridorPlate4Material.baseColor[3] = 3;
-
-// ---------------------------------------------------------------------------
-// ALARM: seznami luči in plošč na hodniku, da jih lahko v update() spremenimo vse naenkrat
-// ---------------------------------------------------------------------------
-const corridorLights = [corridorLight1, corridorLight2, corridorLight3, corridorLight4];
-const corridorPlates = [corridorPlate1, corridorPlate2, corridorPlate3, corridorPlate4];
-const corridorPlateMaterials = [corridorPlate1Material, corridorPlate2Material, corridorPlate3Material, corridorPlate4Material];
-
+corridorPlate4Material.baseColor[3] = 5;
 
 // ---------------------------------------------------------------------------
 // Kamera (prva oseba)
@@ -623,7 +621,13 @@ const doorModel = scene.getEntityByName("Door")!;   // model vrat iz Blenderja (
 
 const game = new Game(controller, playerCamera, spoon, note, hole, holePlug, key, guard1, guard2, cellDoor, doorModel, end);  // ko smo nardil spoon ali note dodamo sem.. in vse ostalo
 
-
+// ZAČASNO (za testiranje alarma): tipka V odpre vrata celice brez ključa
+document.addEventListener("keydown", (event) => {
+    if (event.code === "KeyV") {
+        game.cellOpen = true;                                                          // vrata odprta -> alarm se vklopi, vrata se odpeljejo
+        controller.colliders = controller.colliders.filter((c) => c !== cellDoor);    // odstranimo oviro vrat, da lahko greš skozi
+    }
+});
 // ---------------------------------------------------------------------------
 // Medpomnilniki in cevovodi (vse entitete morajo obstajati že pred tem!)
 // ---------------------------------------------------------------------------
@@ -701,34 +705,10 @@ function update() {
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
 
-    //za fliker luči +. blok od luci
-    const f = flicker(time / 1000);  //vsatmo cas v sekundah 
-    lampLight.intensity = 1.5 * f; //manjsamo intenziteto luc
-
-    _writeMaterialBuffer(renderState, plate);  // posodobimo podatke o luči v GPU
-
-
-    
 
     if(started){
         controller.update(dt);     // gibanje igralca (WASD, skok, počep, trki)
         game.update(dt);  // interakcije (žlica ...)
-    }
-
-        // ko so vrata celice odprta, luči na hodniku utripajo rdeče
-    if (game.cellOpen) {
-        const seconds = time / 1000;                            // čas v sekundah
-        const pulse = 0.5 + 0.5 * Math.sin(seconds * 6);       // sinus gre od -1 do 1 -> pulse gre od 0 do 1 (približno 1 utrip na sekundo)
-
-        for (let i = 0; i < 4; i++) {                           // za vse 4 luči na hodniku
-            corridorLights[i].color = vec3.fromValues(1.0, 0.1, 0.05);   // rdeča
-            corridorLights[i].intensity = 0.2 + 2.0 * pulse;             // moč niha med 0.2 in 2.2
-
-            corridorPlateMaterials[i].baseColor[0] = 0.3 + 3.0 * pulse;  // plošča: rRDEČA NIHA...
-            corridorPlateMaterials[i].baseColor[1] = 0.05;               // zelene skoraj nič
-            corridorPlateMaterials[i].baseColor[2] = 0.05;               // modre skoraj nič
-            _writeMaterialBuffer(renderState, corridorPlates[i]);       
-        }
     }
            
     animate(scene!, dt);       // animacije
