@@ -5,7 +5,7 @@ import { prepareRendering } from "./systems/PrepareRenderSystem.ts";
 import { render as renderScene } from "./systems/RenderSystem.ts";
 import { computeTransforms } from "./systems/TransformSystem.ts";
 import { createBuffers } from "./systems/BufferInitSystem.ts";
-import { animate } from "./systems/AnimationSystem.ts";
+import { animate, playAnimation } from "./systems/AnimationSystem.ts";
 import { GLTFParser } from "./parsers/GLTFParser.ts";
 import { Camera } from "./components/Camera.ts";
 import { Collider } from "./components/Collider.ts";
@@ -20,6 +20,10 @@ import { createBox, createCube, createTempTexture } from "./Utils.ts";
 import { createCollider } from "./Collision.ts";
 import { Primitive } from "./data/Primitive.ts";
 import { BasicMaterial } from "./data/Material.ts";
+import { computeSkins } from "./systems/SkinningSystem.ts";
+import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
+
+//Female Officer by J-Toastie [CC-BY] via Poly Pizza
 
 // ---------------------------------------------------------------------------
 // Inicializacija WebGPU
@@ -390,12 +394,53 @@ guard1.name = "Guard1"
 guard1.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 3.55)    // pred našo celico
 guard1.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)     // 0.5 × 1.6 × 0.5
 scene.addEntity(guard1)
+const guard1Parser = new GLTFParser();
+const guard1Data = await fetch("data/officer.glb").then((r) => r.arrayBuffer()); //ker glb je binaren arrayuffer namesto read
+await guard1Parser.setBinary(new Uint8Array(guard1Data));
+const guard1Scene = await guard1Parser.parseScene(0); 
+if (!guard1Scene) {throw Error("Could not get GLTF scene!"); }
+const guard1Model = new Entity();
+guard1Model.name = "Guard1Model"
+const guard1ModelTransform = new Transform(TransformType.Free);
+guard1ModelTransform.location = vec3.fromValues(0, 0.02, 3.55)   // pred našo celico, na tleh
+guard1ModelTransform.scale = vec3.fromValues(0.8, 0.8, 0.8)            // velikost
+guard1Model.addComponent(guard1ModelTransform);
+scene.addEntity(guard1Model)
+for (const part of guard1Scene.entities) { if (part.parent === null) part.parent = guard1Model;   // deli brez starša gredo pod mode
+        scene.addEntity(part);}
+guard1.removeComponent(Mesh) //rabimo za coliderje
+
+
+//-----
 
 const guard2 = createBox(guardImage, 1)
 guard2.name = "Guard2"
 guard2.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 19.05)   // pri izhodu
 guard2.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)
 scene.addEntity(guard2)
+
+const guard2Parser = new GLTFParser();
+const guard2Data = await fetch("data/officer.glb").then((r) => r.arrayBuffer()); //ker glb je binaren arrayuffer namesto read
+await guard2Parser.setBinary(new Uint8Array(guard2Data));
+const guard2Scene = await guard2Parser.parseScene(0); 
+if (!guard2Scene) {
+    throw Error("Could not get GLTF scene!");
+}
+const guard2Model = new Entity();
+guard2Model.name = "Guard2Model"
+const guard2ModelTransform = new Transform(TransformType.Free);
+guard2ModelTransform.location = vec3.fromValues(0, 0.02, 19.05)   // pri izhodu, na tleh
+guard2ModelTransform.scale = vec3.fromValues(0.8, 0.8, 0.8)             // enako kot pri prvem
+guard2Model.addComponent(guard2ModelTransform);
+scene.addEntity(guard2Model)
+guard2.removeComponent(Mesh) //rabimo za coliderje
+
+for (const part of guard2Scene.entities) {
+    if (part.parent === null) part.parent = guard2Model;   // deli brez starša gredo pod model
+    scene.addEntity(part);
+}
+playAnimation(scene, guard1Model, "Armature|Walk");
+playAnimation(scene, guard2Model, "Armature|Walk");
 
 
 // --------------------------------
@@ -748,6 +793,12 @@ function update() {
         vec3.normalize(move, move) //zanima do nas samo do 1
         vec3.normalize(move2, move2)
 
+        guard1ModelTransform.location = vec3.fromValues(g.location[0], 0.02, g.location[2]); //sledi modelu
+        guard2ModelTransform.location = vec3.fromValues(g2.location[0], 0.02, g2.location[2]);
+
+        if (vec3.length(move) > 0) guard1ModelTransform.rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.atan2(move[0], move[2]));
+        if (vec3.length(move2) > 0) guard2ModelTransform.rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.atan2(move2[0], move2[2]));
+
         lastGuardX = g.location[0] //damo vrednosti
         lastGuardZ = g.location[2]
         lastGuardX2 = g2.location[0] //damo vrednosti
@@ -780,6 +831,7 @@ function update() {
            
     animate(scene!, dt);       // animacije
     computeTransforms(scene!);
+    computeSkins(scene!);
 
     controller.clearPressed(); // pozabimo enkratne pritiske tipk
 }
