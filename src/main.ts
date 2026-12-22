@@ -435,11 +435,7 @@ guard2Model.addComponent(guard2ModelTransform);
 scene.addEntity(guard2Model)
 guard2.removeComponent(Mesh) //rabimo za coliderje
 
-for (const part of guard2Scene.entities) {
-    if (part.parent === null) part.parent = guard2Model;   // deli brez starša gredo pod model
-    scene.addEntity(part);
-}
-playAnimation(scene, guard1Model, "Armature|Walk");
+playAnimation(scene, guard1Model, "Armature|Walk"); //animacija za walk 
 playAnimation(scene, guard2Model, "Armature|Walk");
 
 
@@ -796,7 +792,7 @@ function update() {
         guard1ModelTransform.location = vec3.fromValues(g.location[0], 0.02, g.location[2]); //sledi modelu
         guard2ModelTransform.location = vec3.fromValues(g2.location[0], 0.02, g2.location[2]);
 
-        if (vec3.length(move) > 0) guard1ModelTransform.rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.atan2(move[0], move[2]));
+        if (vec3.length(move) > 0) guard1ModelTransform.rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.atan2(move[0], move[2])); //ce se je orbna pscica obrni model --> zasuk 
         if (vec3.length(move2) > 0) guard2ModelTransform.rotation = quat.setAxisAngle(quat.create(), [0, 1, 0], Math.atan2(move2[0], move2[2]));
 
         lastGuardX = g.location[0] //damo vrednosti
