@@ -7,7 +7,7 @@ import type { Entity } from "../Entity.ts";
 import { BasicMaterial } from "../data/Material.ts";
 import { Skin } from "../components/Skin.ts";
 import { Light } from "../components/Light.ts";
-import { mat4 } from "gl-matrix";
+import { mat4, vec3 } from "gl-matrix";
 
 export function _writeCameraBuffer(state: RenderState, entity: Entity) {
     const camera = entity.getComponent(Camera);
@@ -118,7 +118,8 @@ export function _writeLightBuffer(state: RenderState, entity: Entity) {
     const m = transform.worldMatrix;   // položaj luči = zadnji stolpec matrike sveta           indeksi:  [0]  [4]  [8]  [12]      ← zadnji stolpec = TRANSLACIJA
     const c = light.color;             //npr [1 0.9 07]                                               //  [1]  [5]  [9]  [13]         (x, y, z premik)
     const k = light.intensity;                                                                         //  [2]  [6]  [10] [14]
-    const a = light.ambient;                                                                         //  [3]  [7]  [11] [15]
+    const a = light.ambient; 
+                                                                            //  [3]  [7]  [11] [15]
                                                                                                                                                                           
     state.device.queue.writeBuffer(light.lightBuffer, 0, new Float32Array([
         m[12], m[13], m[14], 1,             // položaj luči v svetu
@@ -144,23 +145,25 @@ export function updateBuffers(state: RenderState, scene: Scene) {
         _writeLightBuffer(state, entity);
     }
      // --- SEZNAM VSEH LUČI ---
-    // [ambient, število luči] [položaj, barva] [položaj, barva].
-    //    4 številke            8 za luč 0        8 za luč 1
+    // [ambient, število luči] [položaj, barva, smer] [položaj, barva, smer] ...
+    //    4 številke              12 za luč 0            12 za luč 1
 
     const lights = scene.getEntitiesByComponent(Light).slice(0, 8);   // poišči vse luči v sceni 
-    const data = new Float32Array(4 + 8 * 8);       // prazen seznam:
+    const data = new Float32Array(4 + 8 * 12);       // prazen seznam:
     const a = lights[0].getComponent(Light)!.ambient;      // ambientna svetloba
     data.set([a, a, a, lights.length], 0);          // mesta 0-3: ambient (r, g, b) in ŠTEVILO LUČI, da zanka v senčilniku ve kdaj se ustavi
     for (let i = 0; i < lights.length; i++) {       // za vsako luč posebej
-        const light = lights[i].getComponent(Light)!;                       // njeni podatki (barva, moč)
+        const light = lights[i].getComponent(Light)!;                       // njeni podatki (barva, moč, smer, tip)
         const m = lights[i].getComponent(Transform)!.worldMatrix;           // njena matrika, iz nje dobimo položaj
         const c = light.color;          // barva, npr. [1, 0.7, 0.4]
         const k = light.intensity;      // moč
+        const d = light.direction;   // smer luči, dolžina 1 (da je dot v senčilniku res kosinus)
 
         data.set([
-            m[12], m[13], m[14], light.animation,                 // položaj luči v svetu (1 je samo polnilo, ker vec4f rabi 4 številke) /// zamenjal smo 1 z animation 
-            c[0] * k, c[1] * k, c[2] * k, 1,        // barva * moč
-        ], 4 + i * 8);                              // kje začnemo pisati: luč 0 na mestu 4, luč 1 na 12, luč 2 na 20 ...
+            m[12], m[13], m[14], light.animation,               // položaj v svetu, w = animacija (3 navadna, 4 utripa, 5 alarm)
+            c[0] * k, c[1] * k, c[2] * k, light.type,           // barva * moč, w = tip (0 točkasta, 1 usmerjena, 2 reflektor)
+            d[0], d[1], d[2], Math.cos(light.outerConeAngle),   // smer, w = kosinus zunanjega kota (rob stožca reflektorja)
+        ], 4 + i * 12);                              // kje začnemo pisati: luč 0 na mestu 4, luč 1 na 16, luč 2 na 28 ...
     }
 
     state.device.queue.writeBuffer(state.lightsBuffer, 0, data);    // cel seznam pošljemo na grafično kartico (kot pri digBuffer)

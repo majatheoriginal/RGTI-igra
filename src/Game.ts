@@ -9,6 +9,13 @@ import { aabbIntersection, getAABB } from "./Collision.ts";
  * Logika igre: interakcije igralca s predmeti (žlica, kasneje ključ, vrata ...).
  * main.ts skrbi le za nalaganje scene in zanko, vse "pravila igre" so tukaj.
  */
+const guardPath = [
+    vec3.fromValues( 7.88, 0.8,  3.55),   // 0
+    vec3.fromValues( 7.88, 0.8, 19.05),   // 1
+    vec3.fromValues(-7.62, 0.8, 19.05),   // 2
+    vec3.fromValues(-7.62, 0.8,  3.55),   // 3
+];
+
 export class Game {
     private controller: FirstPersonController;
     private camera: Entity;
@@ -38,9 +45,8 @@ export class Game {
 
     //policaji
     private guards: Entity[]
-    private time = 0              // pretečen čas (za premikanje)
-    guardSpeed = 0.8            // kako hitro hodita
-    guardRange = 5             // kako daleč gresta levo/desno od sredine
+    private guardTarget = [0, 2]   // proti kateremu vogalu gre kdo
+    guardSpeed = 3                 // metrov na sekundo
     caught = false                // kdr se ga dotaknemo
 
     //vrata 
@@ -220,12 +226,19 @@ export class Game {
         }
 
     // --- policaji premikanje ---
-    this.time += dt //cas premikanje
-    for (let i = 0; i < this.guards.length; i++) { //za usakega policaja (1 in 2 )
-        const t = this.guards[i].getComponent(Transform)! //dodan !, da ne daje napake kr tranfom indeed obstaja
-        const phase = i * Math.PI   // drugi gre v nasprotno smer kr sta 0 in 1
-        const x = this.guardRange * Math.sin(this.time * this.guardSpeed + phase) //notr kako hitro (cas * hitrost ), sin gre od -1 do 1, to pole raztegnemo da gre do guard rande
-        t.location = vec3.fromValues(x, t.location[1], t.location[2])   // prek setterja!
+    for (let i = 0; i < this.guards.length; i++) {
+        const t = this.guards[i].getComponent(Transform)!;
+        const target = guardPath[this.guardTarget[i]];                      // vogal, kamor gre
+        const toTarget = vec3.sub(vec3.create(), target, t.location);       // puščica do vogala
+        const step = this.guardSpeed * dt;                                  // kako daleč pride v tej sličici
+
+        if (vec3.length(toTarget) <= step) {        // prišel je do vogala
+            t.location = vec3.clone(target);
+            this.guardTarget[i] = (this.guardTarget[i] + 1) % 4;            // naslednji vogal, po 3 spet 0
+        } else {
+            vec3.normalize(toTarget, toTarget);
+            t.location = vec3.scaleAndAdd(vec3.create(), t.location, toTarget, step);   // korak naprej
+        }
     }
 
     // --- ko se tknes policaju -> konec igre ---

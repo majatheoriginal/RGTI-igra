@@ -36,6 +36,7 @@ export class RenderState {
 
     //ZA LUKNJO
     digBuffer: GPUBuffer;
+    
     //normale
 
     flatNormalView: GPUTextureView;
@@ -94,7 +95,7 @@ export class RenderState {
     
        // nardimo prostor za 8 LUČI
         this.lightsBuffer = this.device.createBuffer({
-        size: 16 + 8 * 32, //16 bajtov za ambientno svetlobo in število luči.8 luči po 32 (položaj in barva, vsak po 16).
+        size: 16 + 8 * 48, //16 bajtov za ambientno svetlobo in število luči.8 luči po 48 (položaj in barva, direction vsak 16).
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
         });
     }

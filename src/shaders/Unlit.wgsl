@@ -36,6 +36,7 @@ struct Model {
 struct Light {
     position: vec4f,                // položaj točkaste luči
     color: vec4f,                   // barva * intenziteta
+    direction: vec4f,
 }
 struct Lights {
     ambient: vec4f,                 // ambientna osvetlitev, w = število luči
@@ -134,12 +135,13 @@ const P = 32.0;  //koeficient zrclnega odboja.. to je tisto akr je v formuli pot
 
 // utripanje: vsake 4 s nekajkrat zatrepeta
 fn flicker(t: f32) -> f32 {
-    let c = t % 4.0;                                  // cikel 4 sekunde
+    let c = t % 4.0;  // cikel 4 sekunde
+    
     if (c > 3.0  && c < 3.06) { return 0.15; }        // kratek utrip
     if (c > 3.15 && c < 3.3)  { return 0.05; }        // skoraj ugasne
     if (c >= 3.3 && c < 3.36) { return 0.15; }        // napol se vrne
     if (c > 3.45 && c < 3.6)  { return 0.05; }        // še enkrat ugasne
-    return 1.0;                                       // na polno
+    return 1.0;                                       // na polno sveti
 }
 
 // spremeni barvo svetilke glede na številko: 3 navadna, 4 utripa, 5 alarm--- 
@@ -218,9 +220,16 @@ fn fragment(input: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @l
     for (var i = 0; i < i32(lights.ambient.w); i++) {    //od 0 do št.luči...
         let light = lights.items[i]; //vzamemo to luč...
         let toLight = light.position.xyz - input.position;  //vektor od piskla do te specifične luči
-        let L = normalize(toLight);     //smer
+        let L = normalize(toLight);         //puscica od mene proti luci
         let distance = length(toLight);             //razdalja
-        let attenuation = 1.0 / (1.0 + 0.6 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje
+        var attenuation = 1.0 / (1.0 + 0.6 * distance * distance);   // mehkejši padec: blizu največ 1, dlje pada s kvadratom razdalje: koliko svtelobe prin do mene
+
+        if (light.color.w > 1.5) {            // 2 = reflektor
+            let edge = light.direction.w;     // rob iz buffer update system(xyz w)
+            let c = dot(-L, light.direction.xyz); // obratno od luci do nas in direction
+            attenuation *= smoothstep(edge, mix(edge, 1.0, 0.3), c); //koliko luci pride do nas
+        }
+
         //let attenuation = 1.0 / (2.5* distance * distance );       //intenziteta svetlobe se zmanjšuje s kvadratom razdalje -- ker je bila zelo močna luč, je dodamo 1.5.. akr pomeni da se attenuaton deli še z 1.5 kar naredi liso manjšo.. 
         //prištevamo k lučem k že obstajajo
         let lightColor = animateLight(light.color.rgb, light.position.w);   // barva luči v tem trenutku (3 navadna, 4 utripa, 5 alarm)

@@ -381,19 +381,19 @@ for (const part of keyScene.entities) {
 }
 
 // --------------------------------
-// Dva policaja
+// Dva policaja 
 // ----------------------------
 const guardImage = await createTempTexture(vec4.fromValues(0.1, 0.2, 0.7, 1))   // modra
 
 const guard1 = createBox(guardImage, 1)
 guard1.name = "Guard1"
-guard1.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 2.9)
+guard1.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 3.55)    // pred našo celico
 guard1.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)     // 0.5 × 1.6 × 0.5
 scene.addEntity(guard1)
 
 const guard2 = createBox(guardImage, 1)
 guard2.name = "Guard2"
-guard2.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 3.9)
+guard2.getComponent(Transform)!.location = vec3.fromValues(0, 0.8, 19.05)   // pri izhodu
 guard2.getComponent(Transform)!.scale = vec3.fromValues(0.25, 0.8, 0.25)
 scene.addEntity(guard2)
 
@@ -430,7 +430,7 @@ const lampTransform = new Transform(TransformType.Free); //Komponenta za položa
 lampTransform.location = vec3.fromValues(0.13 * s, 2.0 * s, 1.0 * s);   // pod stropom celice
 lamp.addComponent(lampTransform);  //entiteti rpipnemo komponento
 const lampLight = new Light(LightType.Point);       //komponenta luči -- TIPA TOČKASTA.. to je v writelightbuffer type tak ne gre... shader vedno vrača točkasto luč
-lampLight.color = vec3.fromValues(0.5, 1.0, 0.65);   // barva 
+lampLight.color = vec3.fromValues(0.2, 0.6, 0.3);   // barva 
 lampLight.intensity = 1.5 * s * s;   // točkasta luč pada s kvadratom razdalje
 lampLight.ambient = 0.6;  // najmanjša svetloba, ki jo dobi vsaka površina, tudi tista, ki je obrnjena stran od luči ali je zelo daleč
 lampLight.animation = 4; //to dodamo da ve da luč utripa
@@ -464,6 +464,33 @@ plateMaterial.baseColor[0] = 3;      //
 plateMaterial.baseColor[1] = 3;
 plateMaterial.baseColor[2] = 3;
 plateMaterial.baseColor[3] = 4;      // utripa tko kt luč
+
+// ----  luč na policaju ------
+const policeLamp = new Entity();
+policeLamp.name = "PoliceLamp";
+const policeLampTransform = new Transform(TransformType.Free);
+policeLampTransform.location = vec3.fromValues(0, 1.2, 2.9);   // začetni položaj: pri prvem policaju, v višini prsi
+policeLamp.addComponent(policeLampTransform);
+const policeLight = new Light(LightType.Spot);        // reflektor
+policeLight.color = vec3.fromValues(0.9, 1.0, 0.95);  // skoraj bela
+policeLight.intensity = 8;                            // moč
+policeLight.outerConeAngle = 0.5;                     // širina snopa
+policeLamp.addComponent(policeLight);
+scene.addEntity(policeLamp);
+
+// ----  luč na policaju 2 ------
+const policeLamp2 = new Entity();
+policeLamp2.name = "PoliceLamp2";
+const policeLampTransform2 = new Transform(TransformType.Free); 
+policeLampTransform2.location = vec3.fromValues(0, 1.2, 19.05);   // začetni položaj: pri prvem policaju, v višini prsi
+policeLamp2.addComponent(policeLampTransform2);
+const policeLight2 = new Light(LightType.Spot);        // reflektor
+policeLight2.color = vec3.fromValues(0.9, 1.0, 0.95);  // skoraj bela
+policeLight2.intensity = 8;                            // moč
+policeLight2.outerConeAngle = 0.5;                     // širina snopa
+policeLamp2.addComponent(policeLight2);
+scene.addEntity(policeLamp2);
+
 
 // -------------------------
 // Luči na hodniku (vsaka posebej, enako kot luč v celici)
@@ -683,17 +710,72 @@ resize();
 // ---------------------------------------------------------------------------
 
 let lastTime = performance.now();
+let lastGuardX = 0;
+let lastGuardZ = 3.55;      // z, kjer policaj začne
+
+let lastGuardX2 = 0;
+let lastGuardZ2 = 3.55
 
 function update() {
     // čas od zadnje sličice v sekundah (omejimo ga, če je bil zavihek v ozadju)
     const time = performance.now();
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
+    
 
 
     if(started){
         controller.update(dt);     // gibanje igralca (WASD, skok, počep, trki)
         game.update(dt);  // interakcije (žlica ...)
+
+        // luč sledi policaju
+        const g = guard1.getComponent(Transform)!;   // policajea lokacija
+        const g2 = guard2.getComponent(Transform)!;
+        
+        //moremo ugotovt kam se je premaknu iz prejnjega frejma x al z ?? zato anridmo nou vektor ku hrane "puscico smeri"
+        const move = vec3.fromValues(
+            g.location[0] - lastGuardX, // kje po x?? al minus al plus
+            0, // ne rabimo y
+            g.location[2] - lastGuardZ, //kje po y?? al minus al plus
+        );
+
+        const move2 = vec3.fromValues(
+            g2.location[0] - lastGuardX2,// kje po x?? al minus al plus
+            0, // ne rabimo y
+            g2.location[2] - lastGuardZ2, //kje po y?? al minus al plus
+        );
+
+        vec3.normalize(move, move) //zanima do nas samo do 1
+        vec3.normalize(move2, move2)
+
+        lastGuardX = g.location[0] //damo vrednosti
+        lastGuardZ = g.location[2]
+        lastGuardX2 = g2.location[0] //damo vrednosti
+        lastGuardZ2 = g2.location[2]
+
+        policeLampTransform.location = vec3.fromValues( //nov vektor
+            g.location[0] + move[0] * 0.3,          // x: isti kot policaj
+            g.location[1] + 0.4,    // y: malo višje, v višini prsi
+            g.location[2] + move[2] * 0.3,         
+        );
+        policeLight.direction = vec3.fromValues( 
+            move[0],  //v katero smer x sveti
+            -0.25, //malo porti tlom
+            move[2],
+        );
+
+        policeLampTransform2.location = vec3.fromValues( //nov vektor
+            g2.location[0] + move2[0] ,          // x: isti kot policaj
+            g2.location[1] + 0.4,    // y: malo višje, v višini prsi
+            g2.location[2] + move2[2] * 0.3,         
+        );
+        policeLight2.direction = vec3.fromValues( 
+            move2[0],  //v katero smer x sveti
+            -0.25, //malo porti tlom
+            move2[2],
+        );
+
+
     }
            
     animate(scene!, dt);       // animacije

@@ -1,6 +1,7 @@
 import { vec3 } from "gl-matrix";
 import type { Component } from "../Component.ts";
 
+
 /**
  * Type of punctual light.
  */
@@ -27,6 +28,7 @@ export class Light implements Component {
     //DODANO... 
     ambient: number = 0.9;                  // ambientna osvetlitev (posredna svetloba)
     animation: number = 3   //oznaka animacije... 
+    direction: vec3  = vec3.fromValues(0, -1, 0); //tri stevila defuult umerjena dol
     lightBuffer: GPUBuffer | null = null;   // position, color, ambient (3 x vec4f = 48 B)   3 VEKTORJI!!
     
 
